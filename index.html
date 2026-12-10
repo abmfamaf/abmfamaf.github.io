@@ -545,7 +545,7 @@ async function loadAgenda(){
   let fijos=[];
   try{const r=await fetch("data/agenda.json");if(r.ok)fijos=((await r.json()).eventos||[]).filter(e=>(e.ff||e.f)>=hoy)}catch(e){}
   try{const r=await fetch(CFG.APU_URL+"?action=agenda");const j=await r.json();AG={eventos:j.eventos||[],novedades:j.novedades||[]}}catch(e){AGERR=!fijos.length;AG={eventos:[],novedades:[]}}
-  if(AG)AG.eventos=AG.eventos.concat(fijos).sort((a,b)=>(a.f+(a.h||""))<(b.f+(b.h||""))?-1:1);
+  if(AG){const ya=new Set(AG.eventos.map(e=>e.t+"|"+e.f));AG.eventos=AG.eventos.concat(fijos.filter(e=>!ya.has(e.t+"|"+e.f))).sort((a,b)=>(a.f+(a.h||""))<(b.f+(b.h||""))?-1:1)}
   const h=location.hash.replace(/^#\/?/,"").split("/")[0];
   if(h==="agenda")viewAgenda();
   else if(!h||h==="inicio")fillHome();
