@@ -243,8 +243,9 @@ function viewSubir(code){
 const fechaLarga=iso=>{const m=/^(\d{4})-(\d{2})/.exec(iso||"");const M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];return m?`${M[+m[2]-1]} de ${m[1]}`:esc(iso||"")};
 function viewAcerca(){
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Agrupación Bialet Massé</h1>
-  <p class="lead">Somos la agrupación estudiantil que armó la Apunteca de FaMAF.</p>
+  <p class="lead">Somos la agrupación estudiantil reformista que armó la Apunteca de FaMAF.</p>
   <div class="about"><div>
+  <section><h2>Somos reformistas</h2><p>Venimos de la tradición de la Reforma Universitaria de 1918, que nació en Córdoba. Creemos en la excelencia académica, asumimos la responsabilidad de representar a los estudiantes en el Centro y en los Consejos, y pensamos que la universidad tiene que devolverle a la sociedad lo que aprende: con ciencia, tecnología y extensión.</p></section>
   <section><h2>Qué es la Apunteca</h2><p>Un lugar para que los apuntes de FaMAF no se pierdan en chats y pendrives. Cada materia tiene su carpeta con resúmenes, parciales y finales, prácticos y libros.</p></section>
   <section><h2>Cómo sumar material</h2><p>Entrá a <a href="#subir">Subir un apunte</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p></section>
   <section><h2>Si estás en el ingreso</h2><p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>. En el <a href="#apunteca/FAM-001">Curso de Nivelación</a> tenés material para arrancar.</p></section>
@@ -252,6 +253,7 @@ function viewAcerca(){
   <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></section>
   </div>
   <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261"></div><h2>Encontranos</h2>
+  <a class="row" href="${SUMATE}" target="_blank" rel="noopener"><span><b>Sumate a la agrupación</b><small>Escribinos y te contamos cómo participar</small></span>${ic(P.next,' class="arr"')}</a>
   <a class="row" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener"><span><b>@abm_famaf</b><small>Instagram</small></span>${ic(P.next,' class="arr"')}</a>
   <a class="row" href="#subir"><span><b>Subir un apunte</b><small>Compartí tu material</small></span>${ic(P.next,' class="arr"')}</a></aside></div>`;
 }
@@ -326,7 +328,7 @@ function viewHome(){
     <div class="hero-cta"><a class="btn cta lg" href="#subir">${ic(P.upload,' width="20" height="20"')}<span>Subir un apunte</span></a><a class="btn ghostw lg" href="#apunteca">Ver todas las materias</a></div>
   </div></section>
   <div class="wrap hbody"><div id="hnov"></div>
-    ${nv?`<div class="blk"><h2 class="sec">Para empezar</h2><a class="feat" href="#apunteca/${nv.c}"><span class="ico">${ic(P.cap)}</span><div><b>${esc(nv.n)}</b><small>Ingreso a FaMAF: apuntes y parciales para todas las carreras</small></div>${ic(P.next,' class="go"')}</a></div>`:""}
+    ${nv?`<div class="blk"><h2 class="sec">Para empezar</h2><a class="feat big" href="#apunteca/${nv.c}"><span class="ico">${ic(P.cap)}</span><div><span class="kick">Ingreso 2027</span><b>${esc(nv.n)}</b><small>Apuntes y parciales para todas las carreras de FaMAF</small></div>${ic(P.next,' class="go"')}</a></div>`:""}
     <div class="blk"><h2 class="sec">Explorá</h2><nav class="rows" aria-label="Secciones">
       ${row("#apunteca","book","Apuntes","Resúmenes, parciales y libros por materia")}
       ${row("#planes","layers","Planes de estudio","Materias de cada carrera, por año y cuatrimestre")}
@@ -338,7 +340,7 @@ function viewHome(){
   <section class="org"><div class="wrap"><div class="orgbox">
     <div class="orgtxt"><h2>Hecha por estudiantes, desde la Agrupación Bialet Massé</h2>
     <p>Armamos la Apunteca para que el material de cada materia deje de perderse en chats y pendrives, y esté a mano de todos en FaMAF.</p>
-    <div class="acts"><a class="btn cta lg" href="#acerca"><span>Conocé a la Agrupación</span></a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
+    <div class="acts"><a class="btn cta lg" href="${SUMATE}" target="_blank" rel="noopener"><span>Sumate a la agrupación</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
     <img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261" loading="lazy">
   </div></div></section>`;
   const hq=$("#hq"),hr=$("#hres");
@@ -349,6 +351,7 @@ function viewHome(){
 addEventListener("click",e=>{const r=$("#hres");if(r&&!e.target.closest("#hform"))r.hidden=true});
 const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,acerca:viewAcerca};
 const SITE="https://abmfamaf.github.io";
+const SUMATE="https://ig.me/m/abm_famaf"; // para sumarse: mensaje directo a @abm_famaf (cambiar por un formulario cuando exista)
 const U2P=h=>{h=String(h).replace(/^#\/?/,"").replace(/\/+$/,"");return !h||h==="inicio"?"/":"/"+h+"/"};
 const parsePath=()=>location.pathname.replace(/^\/+|\/+$/g,"").split("/").filter(Boolean).map(decodeURIComponent);
 function setMeta(o){
