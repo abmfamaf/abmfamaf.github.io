@@ -192,6 +192,49 @@ function viewPlanes(cid,pid){
   $("#yrs").innerHTML=Object.keys(by).map(Number).sort((x,y)=>x-y).map(a=>`<section class="year"><h3>${aYear(a)}</h3>${order.filter(q=>by[a][q]).map(q=>`${a===0?"":`<div class="cuat">${CUATL[q]}</div>`}${by[a][q].map(({code,b})=>code?`<a class="sub" href="#apunteca/${code}">${esc(MAT[code].n)}</a>`:`<span class="sub block">${esc(b)} <small>(a elección)</small></span>`).join("")}`).join("")}</section>`).join("");
 }
 let sending=false;
+const SUMA_PART=["Acompañar a ingresantes","Apuntes y material","Comunicación y redes","Diseño y fotografía","Eventos y cultura","Extensión y voluntariado","Becas y bienestar estudiantil","Política universitaria y consejo"];
+const SUMA_ANIO=["Ingresante 2027","1.er año","2.º año","3.er año","4.º año","5.º año o más","Ya egresé"];
+const SUMA_TIEMPO=["Un rato por semana","Algunas horas por semana","Solo en eventos puntuales"];
+function viewSumate(){
+  view.innerHTML=`${back("#inicio","Inicio")}<h1>Sumate a la agrupación</h1><p class="lead">La agrupación la hacemos entre todos. Contanos quién sos y en qué te gustaría participar.</p>
+  ${CFG.APU_URL?"":`<div class="note warn">El envío todavía no está activado en esta versión.</div>`}
+  <form class="panel" id="sform" novalidate>
+    <div class="f"><label for="unom">Nombre y apellido</label><input id="unom" type="text" autocomplete="name" maxlength="100" required></div>
+    <div class="f"><label for="uwa">WhatsApp</label><input id="uwa" type="tel" autocomplete="tel" inputmode="tel" placeholder="351 555 0123" maxlength="30" required></div>
+    <div class="f"><label for="umail">Mail</label><input id="umail" type="email" autocomplete="email" maxlength="120" required></div>
+    <div class="f"><label for="uanio">¿En qué año estás?</label><select id="uanio" required><option value="">Elegí…</option>${SUMA_ANIO.map(a=>`<option>${a}</option>`).join("")}</select></div>
+    <div class="f"><label for="ucar">Carrera</label><select id="ucar" required><option value="">Elegí tu carrera…</option>${carOptions("")}<option value="otra">Todavía no sé / otra</option></select></div>
+    <div class="f"><label id="upl">¿En qué te gustaría participar? <span class="hint" style="display:inline">(podés elegir varias)</span></label><div class="chips" role="group" aria-labelledby="upl">${SUMA_PART.map((t,i)=>`<label class="chip"><input type="checkbox" name="upart" value="${esc(t)}"> ${esc(t)}</label>`).join("")}</div></div>
+    <div class="f"><label id="utl">¿Cuánto tiempo podés darle?</label><div class="chips" role="radiogroup" aria-labelledby="utl">${SUMA_TIEMPO.map(t=>`<label class="chip"><input type="radio" name="utiempo" value="${esc(t)}"> ${esc(t)}</label>`).join("")}</div></div>
+    <div class="f"><label for="umsg">¿Algo más que quieras contarnos?</label><textarea id="umsg" maxlength="600" placeholder="Ideas, experiencia, lo que se te ocurra"></textarea></div>
+    <input class="hp" id="uhp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="hint" style="margin:0 0 14px">Usamos tus datos solo para que la agrupación te contacte. No se publican.</p>
+    <button class="btn" id="ubtn" type="submit" ${CFG.APU_URL?"":"disabled"}>Quiero sumarme</button>
+    <div id="umsgbox" role="status"></div>
+  </form>`;
+  $("#sform").onsubmit=async e=>{
+    e.preventDefault();if(sending)return;
+    const box=$("#umsgbox"),say=(t,c)=>{box.className="msg "+c;box.textContent=t};
+    const v=id=>$("#"+id).value.trim(),part=[...document.querySelectorAll('input[name=upart]:checked')].map(x=>x.value),ti=document.querySelector('input[name=utiempo]:checked');
+    const wa=v("uwa");
+    if(v("unom").length<2)return say("Falta tu nombre y apellido.","err");
+    if(wa.replace(/\D/g,"").length<8)return say("Revisá el WhatsApp.","err");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("umail")))return say("Revisá el mail.","err");
+    if(!v("uanio")||!v("ucar"))return say("Elegí tu año y tu carrera.","err");
+    if(!part.length)return say("Elegí al menos una opción para participar.","err");
+    if($("#uhp").value)return;
+    sending=true;$("#ubtn").disabled=true;say("Enviando…","ok");
+    try{
+      const car=$("#ucar").value;
+      const payload={accion:"sumate",nombre:v("unom"),whatsapp:wa,mail:v("umail"),anio:v("uanio"),carrera:car==="otra"?"Todavía no sé / otra":CAR[car].nombre,participar:part,tiempo:ti?ti.value:"",mensaje:v("umsg")};
+      const r=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});
+      const j=await r.json();
+      if(!j.ok)throw new Error(j.error||"Error");
+      $("#sform").reset();say("¡Gracias por sumarte! Recibimos tus datos y te escribimos pronto por WhatsApp.","ok");
+    }catch(err){say("No pudimos enviarlo. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
+    sending=false;$("#ubtn").disabled=!CFG.APU_URL;
+  };
+}
 function viewSubir(code){
   const m=code&&MAT[code]?MAT[code]:null;
   const yr=new Date().getFullYear();
@@ -254,7 +297,7 @@ function viewAcerca(){
   <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></section>
   </div>
   <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261"></div><h2>Encontranos</h2>
-  <a class="row" href="${SUMATE}" target="_blank" rel="noopener"><span><b>Sumate a la agrupación</b><small>Escribinos y te contamos cómo participar</small></span>${ic(P.next,' class="arr"')}</a>
+  <a class="row" href="${SUMATE}"><span><b>Sumate a la agrupación</b><small>Dejanos tus datos y te contamos cómo participar</small></span>${ic(P.next,' class="arr"')}</a>
   <a class="row" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener"><span><b>@abm_famaf</b><small>Instagram</small></span>${ic(P.next,' class="arr"')}</a>
   <a class="row" href="#subir"><span><b>Subir un apunte</b><small>Compartí tu material</small></span>${ic(P.next,' class="arr"')}</a></aside></div>`;
 }
@@ -341,7 +384,7 @@ function viewHome(){
   <section class="org"><div class="wrap"><div class="orgbox">
     <div class="orgtxt"><h2>Hecha por estudiantes, desde la Agrupación Bialet Massé</h2>
     <p>Armamos la Apunteca para que el material de cada materia deje de perderse en chats y pendrives, y esté a mano de todos en FaMAF.</p>
-    <div class="acts"><a class="btn cta lg" href="${SUMATE}" target="_blank" rel="noopener"><span>Sumate a la agrupación</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
+    <div class="acts"><a class="btn cta lg" href="${SUMATE}"><span>Sumate a la agrupación</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
     <img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261" loading="lazy">
   </div></div></section>`;
   const hq=$("#hq"),hr=$("#hres");
@@ -350,9 +393,9 @@ function viewHome(){
   fillHome();
 }
 addEventListener("click",e=>{const r=$("#hres");if(r&&!e.target.closest("#hform"))r.hidden=true});
-const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,acerca:viewAcerca};
+const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,sumate:viewSumate,acerca:viewAcerca};
 const SITE="https://abmfamaf.github.io";
-const SUMATE="https://ig.me/m/abm_famaf"; // para sumarse: mensaje directo a @abm_famaf (cambiar por un formulario cuando exista)
+const SUMATE="#sumate";
 const U2P=h=>{h=String(h).replace(/^#\/?/,"").replace(/\/+$/,"");return !h||h==="inicio"?"/":"/"+h+"/"};
 const parsePath=()=>location.pathname.replace(/^\/+|\/+$/g,"").split("/").filter(Boolean).map(decodeURIComponent);
 function setMeta(o){
@@ -386,6 +429,7 @@ function metaFor(tab,a,b){
   }
   if(tab==="agenda")return {title:"Agenda de FaMAF: inscripciones, exámenes y charlas · "+BASE,desc:"Fechas que te sirven en FaMAF-UNC: inscripciones, mesas de examen, curso de nivelación y charlas, siempre actualizadas por la Agrupación Bialet Massé.",path:"/agenda/",crumbs:[...crumb,["Agenda","/agenda/"]]};
   if(tab==="acerca")return {title:"Agrupación Bialet Massé (ABM) en FaMAF · Quiénes somos",desc:"Qué es la Apunteca de FaMAF y quién la arma: la Agrupación Bialet Massé (ABM), consejeros y estudiantes de la UNC.",path:"/acerca/",crumbs:[...crumb,["Acerca","/acerca/"]]};
+  if(tab==="sumate")return {title:"Sumate a la agrupación · Agrupación Bialet Massé en FaMAF",desc:"Sumate a la Agrupación Bialet Massé (ABM) de FaMAF: dejanos tus datos y contanos en qué te gustaría participar.",path:"/sumate/",crumbs:[...crumb,["Sumate","/sumate/"]]};
   return {title:"Subí un apunte · "+BASE,desc:home.desc,path:"/subir/",noindex:1};
 }
 function route(){

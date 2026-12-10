@@ -121,7 +121,13 @@ a.sub:hover{background:var(--brand-soft)}
 form .f{margin-bottom:14px}
 form label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
 form select,form input[type=email],form input[type=file]{width:100%}
-form input[type=email]{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px}
+form input[type=email],form input[type=text],form input[type=tel]{width:100%;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px}
+form textarea{font:inherit;width:100%;min-height:96px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:10px 12px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex!important;align-items:center;gap:8px;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);font-weight:500!important;font-size:15px!important;cursor:pointer;margin:0!important}
+.chip:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.chip input{accent-color:var(--brand);width:18px;height:18px;margin:0}
+.chip:has(input:focus-visible){outline:3px solid var(--brand);outline-offset:2px}
 form input[type=file]{padding:10px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface)}
 .hint{font-size:13px;color:var(--muted);margin-top:4px}
 .hp{position:absolute;left:-9999px;opacity:0}

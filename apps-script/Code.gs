@@ -45,6 +45,7 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
+    if (d.accion === 'sumate') return sumate_(d);
     const codigo = clean_(d.codigo, 12);
     if (!/^FAM-\d{3}$/.test(codigo)) return json_({ ok: false, error: 'código inválido' });
     const mail = clean_(d.mail, 120);
@@ -269,25 +270,28 @@ function importarRecursos() {
   }
 }
 
-/* Saca el material de la subcarpeta 'Comunidad FAMAF-resources' y lo deja directo en la carpeta de cada tipo; borra los LEEME. Se puede correr de nuevo sin problema. */
-function ordenarComunidad() {
-  const root = DriveApp.getFolderById(ROOT_FOLDER);
-  let movidos = 0, leeme = 0, carpetas = 0;
-  const ms = root.getFolders();
-  while (ms.hasNext()) {
-    const ts = ms.next().getFolders();
-    while (ts.hasNext()) {
-      const t = ts.next(), cs = t.getFoldersByName('Comunidad FAMAF-resources');
-      while (cs.hasNext()) {
-        const c = cs.next(), fi = c.getFilesByName('LEEME - Créditos.txt');
-        while (fi.hasNext()) { fi.next().setTrashed(true); leeme++; }
-        const subs = c.getFolders();
-        while (subs.hasNext()) { subs.next().moveTo(t); movidos++; }
-        const fs = c.getFiles();
-        while (fs.hasNext()) { fs.next().moveTo(t); movidos++; }
-        c.setTrashed(true); carpetas++;
-      }
-    }
+/* ================= SUMATE A LA AGRUPACIÓN =================
+ * Guarda cada respuesta del formulario "Sumate" en la pestaña 'Sumate' de la planilla privada y avisa por mail
+ * (a AVISO_A, o a la cuenta que instaló el script si está vacío). El mail se puede responder directo a la persona.
+ */
+function sumate_(d) {
+  const nombre = clean_(d.nombre, 100), mail = clean_(d.mail, 120), wa = clean_(d.whatsapp, 30);
+  if (nombre.length < 2) return json_({ ok: false, error: 'falta el nombre' });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return json_({ ok: false, error: 'mail inválido' });
+  if (wa.replace(/\D/g, '').length < 8) return json_({ ok: false, error: 'whatsapp inválido' });
+  const part = (Array.isArray(d.participar) ? d.participar : []).slice(0, 12).map(function (x) { return clean_(x, 60); }).filter(String).join(', ');
+  const anio = clean_(d.anio, 40), car = clean_(d.carrera, 120), tiempo = clean_(d.tiempo, 40), msg = clean_(d.mensaje, 600);
+  const ss = ss_();
+  let sh = ss.getSheetByName('Sumate');
+  if (!sh) {
+    sh = ss.insertSheet('Sumate');
+    sh.appendRow(['Fecha', 'Nombre y apellido', 'WhatsApp', 'Mail', 'Año', 'Carrera', 'Quiere participar en', 'Tiempo', 'Mensaje', 'Contactado']);
+    sh.setFrozenRows(1); sh.getRange(1, 1, 1, 10).setFontWeight('bold');
   }
-  Logger.log('Listo: ' + movidos + ' elementos movidos, ' + leeme + ' LEEME a la papelera, ' + carpetas + ' carpetas Comunidad quitadas.');
+  sh.appendRow([new Date(), nombre, wa, mail, anio, car, part, tiempo, msg, 'No']);
+  const cuerpo = 'Alguien quiere sumarse a la agrupación:\n\n' +
+    'Nombre: ' + nombre + '\nWhatsApp: ' + wa + '\nMail: ' + mail + '\nAño: ' + anio + '\nCarrera: ' + car + '\n' +
+    'Quiere participar en: ' + part + '\nTiempo: ' + tiempo + '\nMensaje: ' + (msg || '-') + '\n\nPlanilla: ' + ss.getUrl();
+  MailApp.sendEmail(aviso_(), 'ABM FaMAF: ' + nombre + ' quiere sumarse', cuerpo, { replyTo: mail });
+  return json_({ ok: true });
 }
