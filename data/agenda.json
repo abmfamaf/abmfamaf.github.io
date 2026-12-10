@@ -1,0 +1,46 @@
+{
+ "fuente": "Calendario Académico 2027 de FaMAF (famaf.unc.edu.ar), consultado en diciembre de 2026",
+ "eventos": [
+  {
+   "t": "Preinscripciones al Curso de Nivelación (modalidad intensiva)",
+   "f": "2026-11-02",
+   "ff": "2026-12-14",
+   "l": "FaMAF",
+   "u": "https://www.famaf.unc.edu.ar/la-facultad/institucional/secretar%C3%ADas/secretaria-academica/calendario-acad%C3%A9mico/"
+  },
+  {
+   "t": "Inscripción definitiva al Curso de Nivelación",
+   "f": "2027-02-01",
+   "ff": "2027-02-19",
+   "l": "FaMAF",
+   "u": "https://www.famaf.unc.edu.ar/la-facultad/institucional/secretar%C3%ADas/secretaria-academica/calendario-acad%C3%A9mico/"
+  },
+  {
+   "t": "Exámenes de febrero-marzo: 1er turno (Grado y Posgrado)",
+   "f": "2027-02-10",
+   "ff": "2027-02-16",
+   "l": "FaMAF",
+   "u": "https://www.famaf.unc.edu.ar/la-facultad/institucional/secretar%C3%ADas/secretaria-academica/calendario-acad%C3%A9mico/"
+  },
+  {
+   "t": "Exámenes de febrero-marzo: 2do turno (Grado y Posgrado)",
+   "f": "2027-02-24",
+   "ff": "2027-03-02",
+   "l": "FaMAF",
+   "u": "https://www.famaf.unc.edu.ar/la-facultad/institucional/secretar%C3%ADas/secretaria-academica/calendario-acad%C3%A9mico/"
+  },
+  {
+   "t": "Inscripciones al 1.er cuatrimestre: estudiantes del régimen especial",
+   "f": "2027-02-25",
+   "ff": "2027-02-26",
+   "l": "FaMAF",
+   "u": "https://www.famaf.unc.edu.ar/la-facultad/institucional/secretar%C3%ADas/secretaria-academica/calendario-acad%C3%A9mico/"
+  },
+  {
+   "t": "Examen final del Curso de Nivelación",
+   "f": "2027-03-03",
+   "l": "FaMAF",
+   "u": "https://www.famaf.unc.edu.ar/la-facultad/institucional/secretar%C3%ADas/secretaria-academica/calendario-acad%C3%A9mico/"
+  }
+ ]
+}

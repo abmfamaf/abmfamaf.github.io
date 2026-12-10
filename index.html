@@ -520,11 +520,13 @@ const okUrl=u=>/^https:\/\//i.test(u||"")?u:"";
 function novHTML(list){return list.map(n=>`<div class="novc"><div class="em">${ic(P.bell)}</div><div><b>${esc(n.t)}</b>${n.x?`<p>${esc(n.x)}</p>`:""}${okUrl(n.u)?`<a class="btn sm" href="${esc(okUrl(n.u))}" target="_blank" rel="noopener">${esc(n.b||"Ver más")}</a>`:""}</div></div>`).join("")}
 function calLink(e){
   const f=e.f.replace(/-/g,"");let dates=f+"/"+f;
+  if(e.ff){const [y,m,d]=e.ff.split("-").map(Number),n=new Date(Date.UTC(y,m-1,d+1));dates=f+"/"+n.toISOString().slice(0,10).replace(/-/g,"")}
   if(/^\d{1,2}:\d{2}$/.test(e.h)){const [h,m]=e.h.split(":").map(Number),p=n=>String(n).padStart(2,"0");dates=f+"T"+p(h)+p(m)+"00/"+f+"T"+p(Math.min(h+1,23))+p(m)+"00"}
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(e.t)+"&dates="+dates+"&location="+encodeURIComponent(e.l||"")+"&ctz=America/Argentina/Cordoba";
 }
+const rango=e=>{const a=e.f.split("-").map(Number),b=e.ff.split("-").map(Number);return `Del ${a[2]} ${a[1]===b[1]?"":MESES[a[1]-1]+" "}al ${b[2]} ${MESES[b[1]-1]}`};
 const evHTML=e=>{const [y,m,d]=e.f.split("-").map(Number),dt=new Date(y,m-1,d);
-  return `<div class="ev"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta"><span>${DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a href="${esc(okUrl(e.u))}" target="_blank" rel="noopener">Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
+  return `<div class="ev"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta"><span>${e.ff?rango(e):DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a href="${esc(okUrl(e.u))}" target="_blank" rel="noopener">Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
 function viewAgenda(){
   let body;
   if(AGERR||!CFG.APU_URL)body=`<div class="empty"><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
@@ -539,7 +541,11 @@ function viewAgenda(){
 }
 async function loadAgenda(){
   if(!CFG.APU_URL)return;
-  try{const r=await fetch(CFG.APU_URL+"?action=agenda");const j=await r.json();AG={eventos:j.eventos||[],novedades:j.novedades||[]}}catch(e){AGERR=true}
+  const hoy=(()=>{const n=new Date(),p=x=>String(x).padStart(2,"0");return n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate())})();
+  let fijos=[];
+  try{const r=await fetch("data/agenda.json");if(r.ok)fijos=((await r.json()).eventos||[]).filter(e=>(e.ff||e.f)>=hoy)}catch(e){}
+  try{const r=await fetch(CFG.APU_URL+"?action=agenda");const j=await r.json();AG={eventos:j.eventos||[],novedades:j.novedades||[]}}catch(e){AGERR=!fijos.length;AG={eventos:[],novedades:[]}}
+  if(AG)AG.eventos=AG.eventos.concat(fijos).sort((a,b)=>(a.f+(a.h||""))<(b.f+(b.h||""))?-1:1);
   const h=location.hash.replace(/^#\/?/,"").split("/")[0];
   if(h==="agenda")viewAgenda();
   else if(!h||h==="inicio")fillHome();
