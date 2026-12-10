@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apunteca FaMAF · ABM</title>
+<meta name="description" content="Apuntes, parciales y material de estudio de FaMAF-UNC, ordenados por materia. Hecho por la Agrupación Bialet Massé.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231A409E'/%3E%3Cpath d='M9 8h10a4 4 0 0 1 4 4v12H13a4 4 0 0 1-4-4z' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M13 13h6M13 17h6' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f3ec;--surface:#fff;--surface2:#efece3;--ink:#16203a;--muted:#5d6682;--line:#dcd8ca;
+  --brand:#1A409E;--brand-ink:#fff;--brand-soft:#e3e9f8;--accent:#e8a317;--ok:#1f8a5b;--warn:#b4531a;
+  --radius:14px;--shadow:0 1px 2px rgba(22,32,58,.06),0 6px 20px rgba(22,32,58,.06);
+}
+:root[data-theme=dark]{
+  --bg:#0f1424;--surface:#171e34;--surface2:#1e2742;--ink:#e9edf8;--muted:#9aa5c5;--line:#2a3558;
+  --brand:#7ea2ff;--brand-ink:#0b1226;--brand-soft:#1d2a52;--accent:#f2b84b;--ok:#4fcf97;--warn:#f0985f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f1424;--surface:#171e34;--surface2:#1e2742;--ink:#e9edf8;--muted:#9aa5c5;--line:#2a3558;
+  --brand:#7ea2ff;--brand-ink:#0b1226;--brand-soft:#1d2a52;--accent:#f2b84b;--ok:#4fcf97;--warn:#f0985f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--brand)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;letter-spacing:-.01em;margin-right:auto}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--brand);display:grid;place-items:center}
+.logo svg{width:20px;height:20px}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;line-height:1}
+nav.tabs{display:flex;gap:2px}
+nav.tabs a{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+nav.tabs a[aria-current=page]{background:var(--brand-soft);color:var(--brand)}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.iconbtn svg{width:18px;height:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--brand);color:var(--brand-ink);padding:11px 18px;border-radius:999px;font-weight:700;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+.btn[disabled],.btn.off{opacity:.5;pointer-events:none}
+main{flex:1;padding:22px 0 60px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:6px 0 6px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:60ch}
+.search{position:relative;margin:14px 0 12px}
+.search input{width:100%;height:56px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);padding:0 90px 0 52px;font-size:17px;box-shadow:var(--shadow)}
+.search input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 4px var(--brand-soft)}
+.search svg{position:absolute;left:18px;top:18px;width:20px;height:20px;color:var(--muted)}
+.search kbd{position:absolute;right:14px;top:16px;font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--muted);background:var(--surface2)}
+@media(pointer:coarse){.search kbd{display:none}}
+.filters{display:grid;gap:10px;margin-bottom:14px}
+.frow{min-width:0;max-width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.frow>label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;min-width:74px}
+select{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px;min-width:0;max-width:100%}
+select.grow{flex:1 1 220px}
+.chips{min-width:0;max-width:100%;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;flex:1 1 auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.status{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px;margin:6px 2px 10px;gap:10px;flex-wrap:wrap}
+.linkbtn{background:none;border:0;color:var(--brand);font-weight:700;padding:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;box-shadow:var(--shadow);transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-2px);border-color:var(--brand)}
+.code{font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--brand);background:var(--brand-soft);padding:3px 8px;border-radius:7px;align-self:flex-start}
+.card h3{margin:0;font-size:17px;line-height:1.25;padding-right:34px}
+.meta{font-size:13px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.tag{background:var(--surface2);border-radius:7px;padding:2px 8px;font-size:12px;font-weight:600;color:var(--muted)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.tag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.fav{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--muted)}
+.fav svg{width:20px;height:20px}
+.fav[aria-pressed=true]{color:var(--accent)}
+.fav[aria-pressed=true] svg{fill:currentColor}
+.empty{text-align:center;padding:48px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
+.crumb{font-size:14px;margin-bottom:8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.kind{display:flex;gap:12px;align-items:center;padding:14px;border:1.5px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--surface)}
+.kind:hover{border-color:var(--brand)}
+.kind.off{opacity:.55;pointer-events:none;background:var(--surface2)}
+.kind span.i{font-size:24px}
+.kind b{display:block}.kind small{color:var(--muted)}
+ul.uses{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.uses li{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{background:var(--brand-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 14px}
+.note.warn{background:color-mix(in srgb,var(--warn) 14%,var(--surface))}
+.years{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.year{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.year h3{margin:0 0 8px;font-size:15px}
+.cuat{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.sub{display:block;padding:8px 10px;border-radius:9px;background:var(--surface2);text-decoration:none;color:inherit;margin-bottom:5px;font-size:14.5px}
+a.sub:hover{background:var(--brand-soft)}
+.sub.block{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
+form .f{margin-bottom:14px}
+form label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
+form select,form input[type=email],form input[type=file]{width:100%}
+form input[type=email]{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px}
+form input[type=file]{padding:10px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface)}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+.hp{position:absolute;left:-9999px;opacity:0}
+.msg{padding:12px 14px;border-radius:12px;margin-top:12px;font-weight:600}
+.msg.ok{background:color-mix(in srgb,var(--ok) 16%,var(--surface));color:var(--ok)}
+.msg.err{background:color-mix(in srgb,var(--warn) 16%,var(--surface));color:var(--warn)}
+footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);font-size:13px}
+footer p{margin:4px 0;max-width:80ch}
+.skel{height:92px;border-radius:var(--radius);background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media(max-width:640px){
+  header.top{backdrop-filter:none;background:var(--bg)}
+  .frow>.chips{flex:1 0 100%}
+  select.grow{flex:1 1 100%}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30}
+  nav.tabs a{flex:1;text-align:center;padding:10px 4px}
+  body{padding-bottom:62px}
+  .btn.up{display:none}
+  .frow>label{min-width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="hp" href="#main">Saltar al contenido</a>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="#apunteca"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10a4 4 0 0 1 4 4v14H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/></svg></span><span>Apunteca<small>FaMAF · UNC</small></span></a>
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#apunteca" data-tab="apunteca">Apuntes</a>
+    <a href="#planes" data-tab="planes">Planes</a>
+    <a href="#subir" data-tab="subir">Subir</a>
+    <a href="#acerca" data-tab="acerca">Acerca</a>
+  </nav>
+  <button class="iconbtn" id="theme" aria-label="Cambiar tema claro u oscuro" title="Tema"></button>
+</div></header>
+<main id="main"><div class="wrap" id="view"></div></main>
+<footer><div class="wrap">
+  <p><b>Hecha por la Agrupación Bialet Massé (ABM).</b> No es un sitio oficial de FaMAF ni del Centro de Estudiantes.</p>
+  <p>Planes y materias relevados de famaf.unc.edu.ar en diciembre de 2026. Antes de anotarte, chequeá siempre el plan y las correlatividades oficiales.</p>
+  <p><a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></p>
+</div></footer>
+
+<script>
+"use strict";
+/* ============ CONFIG (lo único que hay que completar al publicar) ============ */
+const CFG = {
+  APU_URL: "",        // URL /exec del Apps Script de la Apunteca (ver apps-script/Code.gs)
+  FOLDERS: {},        // { "FAM-012": "<idCarpetaDrive>", "FAM-012:Resúmenes": "<idSubcarpeta>" }
+  FOLDERS_URL: "data/carpetas.json" // opcional: mismo mapa en un JSON del repo
+};
+const DATA = {"actualizado":"2026-12-09","carreras":[{"id":"lm","nombre":"Licenciatura en Matemática","corto":"Mat.","tipo":"Licenciaturas","planes":[{"id":"2013","nombre":"Plan 2013","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-matem%C3%A1tica/","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-002"],[1,"1C","FAM-003"],[1,"1C","FAM-004"],[1,"2C","FAM-005"],[1,"2C","FAM-006"],[1,"2C","FAM-007"],[2,"1C","FAM-008"],[2,"1C","FAM-009"],[2,"1C","FAM-010"],[2,"2C","FAM-011"],[2,"2C","FAM-012"],[2,"2C","FAM-013"],[3,"1C","FAM-014"],[3,"1C","FAM-015"],[3,"2C","FAM-016"],[3,"2C","FAM-017"],[4,"1C","FAM-018"],[4,"1C","FAM-019"],[4,"2C","FAM-020"],[4,"2C","FAM-021"],[5,"A","FAM-022"],[5,"1C",null,"Especialidad I"],[5,"1C","FAM-023"],[5,"2C",null,"Optativa"],[5,"2C",null,"Especialidad II"],[5,"OPT","FAM-024"],[5,"OPT","FAM-025"]]}]},{"id":"lf","nombre":"Licenciatura en Física","corto":"Física","tipo":"Licenciaturas","planes":[{"id":"2010","nombre":"Plan 2010","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-f%C3%ADsica/","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-004"],[1,"1C","FAM-002"],[1,"1C","FAM-003"],[1,"2C","FAM-026"],[1,"2C","FAM-007"],[1,"2C","FAM-006"],[2,"1C","FAM-027"],[2,"1C","FAM-028"],[2,"1C","FAM-029"],[2,"1C","FAM-009"],[2,"2C","FAM-030"],[2,"2C","FAM-031"],[2,"2C","FAM-032"],[3,"1C","FAM-033"],[3,"1C","FAM-034"],[3,"1C","FAM-035"],[3,"1C","FAM-036"],[3,"2C","FAM-037"],[3,"2C","FAM-038"],[3,"2C","FAM-039"],[4,"1C","FAM-040"],[4,"1C","FAM-041"],[4,"1C","FAM-042"],[4,"2C","FAM-043"],[4,"2C","FAM-044"],[4,"2C",null,"Especialidad I"],[5,"A","FAM-022"],[5,"1C","FAM-045"],[5,"1C",null,"Especialidad II"],[5,"2C","FAM-046"]]}]},{"id":"la","nombre":"Licenciatura en Astronomía","corto":"Astro.","tipo":"Licenciaturas","planes":[{"id":"2023","nombre":"Plan 2023","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-astronom%C3%ADa/","nota":"Rige para todos desde 2027. Título intermedio a los 3 años: Técnico/a Universitario/a en Astronomía.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-004"],[1,"1C","FAM-003"],[1,"1C","FAM-002"],[1,"1C","FAM-047"],[1,"2C","FAM-026"],[1,"2C","FAM-007"],[1,"2C","FAM-006"],[2,"1C","FAM-009"],[2,"1C","FAM-028"],[2,"1C","FAM-029"],[2,"1C","FAM-048"],[2,"2C","FAM-031"],[2,"2C","FAM-030"],[2,"2C","FAM-049"],[2,"2C","FAM-050"],[3,"1C","FAM-035"],[3,"1C","FAM-051"],[3,"1C","FAM-052"],[3,"1C","FAM-036"],[3,"2C","FAM-038"],[3,"2C","FAM-037"],[3,"2C","FAM-053"],[4,"1C","FAM-054"],[4,"1C","FAM-055"],[4,"1C","FAM-056"],[4,"2C","FAM-057"],[4,"2C","FAM-058"],[4,"2C","FAM-059"],[5,"A","FAM-022"],[5,"1C",null,"Especialidad I"],[5,"1C","FAM-060"],[5,"2C",null,"Especialidad II"],[5,"2C","FAM-061"]]},{"id":"2013","nombre":"Plan 2013","estado":"en extinción","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-astronom%C3%ADa/","nota":"El plan se fue reemplazando año a año y 2026 es el último en que se dicta 5° año. FaMAF no publica el listado de materias de este plan en la web, por eso está pendiente de cargar.","pendiente":true,"cursos":[]}]},{"id":"lcc","nombre":"Licenciatura en Ciencias de la Computación","corto":"Computación","tipo":"Licenciaturas","planes":[{"id":"2023","nombre":"Plan 2023","estado":"nuevo","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-ciencias-de-la-computaci%C3%B3n/","nota":"Aprobado por RHCD-2024-196 y RHCS-2025-1673. El plan 2002 sigue vigente 3 años desde que se implementa el nuevo; quien no haya cursado materias de 4° o 5° pasa al nuevo. El sistema de correlatividades del plan nuevo se aprueba en un acto aparte.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-062"],[1,"1C","FAM-063"],[1,"1C","FAM-064"],[1,"2C","FAM-065"],[1,"2C","FAM-066"],[1,"2C","FAM-067"],[2,"1C","FAM-068"],[2,"1C","FAM-069"],[2,"1C","FAM-070"],[2,"2C","FAM-071"],[2,"2C","FAM-072"],[2,"2C","FAM-073"],[3,"1C","FAM-074"],[3,"1C","FAM-075"],[3,"1C","FAM-076"],[3,"2C","FAM-077"],[3,"2C","FAM-078"],[3,"2C","FAM-079"],[4,"1C","FAM-080"],[4,"1C","FAM-081"],[4,"1C","FAM-082"],[4,"2C","FAM-025"],[4,"2C","FAM-083"],[5,"A","FAM-022"],[5,"1C","FAM-084"],[5,"1C",null,"Optativa I"],[5,"2C","FAM-085"],[5,"2C",null,"Optativa II"]]},{"id":"2002","nombre":"Plan 2002","estado":"en extinción","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-ciencias-de-la-computaci%C3%B3n/","corr":"https://famaf.unc.edu.ar/documents/6056/LCC_638.pdf","nota":"Plan en transición. Física, Modelos y Simulación y la optativa de 120 h pasan a Optativa I u Optativa II en el plan nuevo.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-064"],[1,"1C","FAM-003"],[1,"1C","FAM-062"],[1,"2C","FAM-067"],[1,"2C","FAM-086"],[1,"2C","FAM-007"],[2,"1C","FAM-070"],[2,"1C","FAM-069"],[2,"1C","FAM-068"],[2,"2C","FAM-072"],[2,"2C","FAM-071"],[2,"2C","FAM-073"],[3,"1C","FAM-076"],[3,"1C","FAM-074"],[3,"1C","FAM-075"],[3,"2C","FAM-079"],[3,"2C","FAM-077"],[3,"2C","FAM-083"],[4,"1C","FAM-080"],[4,"1C","FAM-087"],[4,"2C","FAM-088"],[4,"2C","FAM-025"],[5,"A","FAM-022"],[5,"1C","FAM-085"],[5,"1C","FAM-084"],[5,"2C",null,"Optativa"],[5,"OPT","FAM-089"]]}]},{"id":"lma","nombre":"Licenciatura en Matemática Aplicada","corto":"Mat. Aplicada","tipo":"Licenciaturas","planes":[{"id":"2020","nombre":"Plan 2020","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-matem%C3%A1tica-aplicada/","corr":"https://famaf.unc.edu.ar/documents/6057/LMA_602.pdf","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-090"],[1,"1C","FAM-063"],[1,"1C","FAM-062"],[1,"2C","FAM-065"],[1,"2C","FAM-066"],[1,"2C","FAM-091"],[2,"1C","FAM-010"],[2,"1C","FAM-092"],[2,"1C","FAM-093"],[2,"2C","FAM-013"],[2,"2C","FAM-072"],[2,"2C","FAM-094"],[3,"1C","FAM-095"],[3,"1C","FAM-018"],[3,"1C","FAM-087"],[3,"2C","FAM-021"],[3,"2C","FAM-096"],[3,"2C","FAM-097"],[4,"1C","FAM-098"],[4,"1C","FAM-099"],[4,"1C","FAM-075"],[4,"2C","FAM-100"],[4,"2C",null,"Optativa I"],[4,"2C","FAM-024"],[5,"A","FAM-022"],[5,"1C","FAM-101"],[5,"1C",null,"Optativa II"],[5,"2C","FAM-102"],[5,"2C",null,"Optativa III"]]}]},{"id":"lhm","nombre":"Licenciatura en Hidrometeorología","corto":"Hidromet.","tipo":"Licenciaturas","planes":[{"id":"unico","nombre":"Plan vigente","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/licenciatura-en-hidrometeorolog%C3%ADa/","nota":"La web de FaMAF no indica el año del plan. Varias materias se dictan en FCEFyN y en el Instituto Gulich.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-103"],[1,"1C","FAM-104"],[1,"1C","FAM-003"],[1,"2C","FAM-065"],[1,"2C","FAM-007"],[1,"2C","FAM-105"],[1,"2C","FAM-091"],[2,"1C","FAM-072"],[2,"1C","FAM-093"],[2,"1C","FAM-106"],[2,"1C","FAM-009"],[2,"2C","FAM-107"],[2,"2C","FAM-082"],[2,"2C","FAM-058"],[2,"2C","FAM-027"],[3,"1C","FAM-108"],[3,"1C","FAM-109"],[3,"1C","FAM-110"],[3,"2C","FAM-111"],[3,"2C","FAM-112"],[3,"2C","FAM-113"],[3,"2C","FAM-114"],[4,"1C","FAM-115"],[4,"1C","FAM-116"],[4,"1C","FAM-117"],[4,"1C","FAM-118"],[4,"2C","FAM-119"],[4,"2C","FAM-120"],[4,"2C","FAM-121"],[4,"2C","FAM-122"],[5,"1C","FAM-123"],[5,"1C","FAM-124"],[5,"2C","FAM-022"],[5,"OPT",null,"Optativa I"],[5,"OPT",null,"Optativa II"]]}]},{"id":"pm","nombre":"Profesorado en Matemática","corto":"Prof. Mat.","tipo":"Profesorados","planes":[{"id":"1998","nombre":"Plan 1998","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/profesorado-en-matem%C3%A1tica/","nota":"Las materias del profesorado se agrupan como optativas cuando FaMAF no les asigna cuatrimestre.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-002"],[1,"1C","FAM-003"],[1,"2C","FAM-007"],[1,"2C","FAM-006"],[2,"1C","FAM-125"],[2,"1C","FAM-009"],[2,"1C","FAM-126"],[2,"2C","FAM-127"],[2,"2C","FAM-128"],[2,"2C","FAM-129"],[3,"A","FAM-130"],[3,"1C","FAM-131"],[3,"1C","FAM-132"],[3,"2C","FAM-133"],[3,"2C","FAM-134"],[4,"A","FAM-135"],[4,"A","FAM-136"],[4,"1C","FAM-137"],[4,"1C","FAM-138"],[4,"OPT","FAM-139"],[4,"OPT","FAM-097"],[4,"OPT","FAM-071"],[4,"OPT","FAM-140"],[4,"OPT","FAM-012"],[4,"OPT","FAM-141"]]}]},{"id":"pf","nombre":"Profesorado en Física","corto":"Prof. Física","tipo":"Profesorados","planes":[{"id":"1998","nombre":"Plan 1998","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/profesorado-en-f%C3%ADsica/","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-003"],[1,"1C","FAM-004"],[1,"1C","FAM-002"],[1,"2C","FAM-007"],[1,"2C","FAM-006"],[1,"2C","FAM-026"],[2,"1C","FAM-028"],[2,"1C","FAM-142"],[2,"1C","FAM-126"],[2,"2C","FAM-030"],[2,"2C","FAM-128"],[3,"A","FAM-143"],[3,"1C","FAM-132"],[3,"1C","FAM-033"],[3,"2C","FAM-139"],[3,"2C","FAM-133"],[4,"A","FAM-144"],[4,"A","FAM-136"],[4,"1C","FAM-145"]]}]},{"id":"an","nombre":"Analista en Computación","corto":"Analista","tipo":"Títulos intermedios y tecnicaturas","planes":[{"id":"2023","nombre":"Plan 2023","estado":"nuevo","fuente":"https://famaf.unc.edu.ar/academica/grado/analista-en-computaci%C3%B3n/","nota":"Primeros 3 años de la Licenciatura en Ciencias de la Computación.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-062"],[1,"1C","FAM-063"],[1,"1C","FAM-064"],[1,"2C","FAM-065"],[1,"2C","FAM-066"],[1,"2C","FAM-067"],[2,"1C","FAM-068"],[2,"1C","FAM-069"],[2,"1C","FAM-070"],[2,"2C","FAM-071"],[2,"2C","FAM-072"],[2,"2C","FAM-073"],[3,"1C","FAM-074"],[3,"1C","FAM-075"],[3,"1C","FAM-076"],[3,"2C","FAM-077"],[3,"2C","FAM-078"],[3,"2C","FAM-079"]]},{"id":"2002","nombre":"Plan 2002","estado":"en extinción","fuente":"https://famaf.unc.edu.ar/academica/grado/analista-en-computaci%C3%B3n/","nota":"Primeros 3 años de la Licenciatura en Ciencias de la Computación.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-064"],[1,"1C","FAM-003"],[1,"1C","FAM-062"],[1,"2C","FAM-067"],[1,"2C","FAM-086"],[1,"2C","FAM-007"],[2,"1C","FAM-070"],[2,"1C","FAM-069"],[2,"1C","FAM-068"],[2,"2C","FAM-072"],[2,"2C","FAM-071"],[2,"2C","FAM-073"],[3,"1C","FAM-076"],[3,"1C","FAM-074"],[3,"1C","FAM-075"],[3,"2C","FAM-079"],[3,"2C","FAM-077"],[3,"2C","FAM-083"]]}]},{"id":"tma","nombre":"Tecnicatura Universitaria en Matemática Aplicada","corto":"Tec. Mat. Aplicada","tipo":"Títulos intermedios y tecnicaturas","planes":[{"id":"2020","nombre":"Plan 2020","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/tecnicatura-universitaria-en-matem%C3%A1tica-aplicada/","nota":"Primeros 3 años de la Licenciatura en Matemática Aplicada.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-090"],[1,"1C","FAM-063"],[1,"1C","FAM-062"],[1,"2C","FAM-065"],[1,"2C","FAM-066"],[1,"2C","FAM-091"],[2,"1C","FAM-010"],[2,"1C","FAM-092"],[2,"1C","FAM-093"],[2,"2C","FAM-013"],[2,"2C","FAM-072"],[2,"2C","FAM-094"],[3,"1C","FAM-095"],[3,"1C","FAM-018"],[3,"1C","FAM-087"],[3,"2C","FAM-021"],[3,"2C","FAM-096"],[3,"2C","FAM-097"]]}]},{"id":"tas","nombre":"Tecnicatura Universitaria en Astronomía","corto":"Tec. Astronomía","tipo":"Títulos intermedios y tecnicaturas","planes":[{"id":"2023","nombre":"Plan 2023","estado":"vigente","fuente":"https://famaf.unc.edu.ar/academica/grado/tecnicatura-universitaria-en-astronom%C3%ADa/","nota":"Primeros 3 años de la Licenciatura en Astronomía.","cursos":[[0,"N","FAM-001"],[1,"1C","FAM-004"],[1,"1C","FAM-003"],[1,"1C","FAM-002"],[1,"1C","FAM-047"],[1,"2C","FAM-026"],[1,"2C","FAM-007"],[1,"2C","FAM-006"],[2,"1C","FAM-009"],[2,"1C","FAM-028"],[2,"1C","FAM-029"],[2,"1C","FAM-048"],[2,"2C","FAM-031"],[2,"2C","FAM-030"],[2,"2C","FAM-049"],[2,"2C","FAM-050"],[3,"1C","FAM-035"],[3,"1C","FAM-051"],[3,"1C","FAM-052"],[3,"1C","FAM-036"],[3,"2C","FAM-038"],[3,"2C","FAM-037"],[3,"2C","FAM-053"]]},{"id":"2013","nombre":"Plan 2013","estado":"en extinción","fuente":"https://famaf.unc.edu.ar/academica/grado/tecnicatura-universitaria-en-astronom%C3%ADa/","pendiente":true,"nota":"Listado de materias no publicado en la web.","cursos":[]}]}],"materias":[{"c":"FAM-001","n":"Curso de Nivelación"},{"c":"FAM-002","n":"Álgebra I"},{"c":"FAM-003","n":"Análisis Matemático I"},{"c":"FAM-004","n":"Introducción a la Física"},{"c":"FAM-005","n":"Física General"},{"c":"FAM-006","n":"Álgebra II"},{"c":"FAM-007","n":"Análisis Matemático II"},{"c":"FAM-008","n":"Álgebra III"},{"c":"FAM-009","n":"Análisis Matemático III"},{"c":"FAM-010","n":"Análisis Numérico I"},{"c":"FAM-011","n":"Probabilidad"},{"c":"FAM-012","n":"Geometría Diferencial"},{"c":"FAM-013","n":"Análisis Numérico II"},{"c":"FAM-014","n":"Topología General"},{"c":"FAM-015","n":"Funciones Reales"},{"c":"FAM-016","n":"Estructuras Algebraicas"},{"c":"FAM-017","n":"Funciones Analíticas"},{"c":"FAM-018","n":"Ecuaciones Diferenciales I"},{"c":"FAM-019","n":"Geometría Superior"},{"c":"FAM-020","n":"Análisis Funcional"},{"c":"FAM-021","n":"Ecuaciones Diferenciales II"},{"c":"FAM-022","n":"Trabajo Especial"},{"c":"FAM-023","n":"Inferencia Estadística"},{"c":"FAM-024","n":"Optimización"},{"c":"FAM-025","n":"Lógica"},{"c":"FAM-026","n":"Física General I"},{"c":"FAM-027","n":"Métodos Numéricos"},{"c":"FAM-028","n":"Física General II"},{"c":"FAM-029","n":"Física Experimental I"},{"c":"FAM-030","n":"Física General III"},{"c":"FAM-031","n":"Métodos Matemáticos de la Física I"},{"c":"FAM-032","n":"Física Experimental II"},{"c":"FAM-033","n":"Física General IV"},{"c":"FAM-034","n":"Física Experimental III"},{"c":"FAM-035","n":"Electromagnetismo I"},{"c":"FAM-036","n":"Métodos Matemáticos de la Física II"},{"c":"FAM-037","n":"Mecánica"},{"c":"FAM-038","n":"Electromagnetismo II"},{"c":"FAM-039","n":"Física Experimental IV"},{"c":"FAM-040","n":"Mecánica Cuántica I"},{"c":"FAM-041","n":"Termodinámica y Mecánica Estadística I"},{"c":"FAM-042","n":"Física Experimental V"},{"c":"FAM-043","n":"Termodinámica y Mecánica Estadística II"},{"c":"FAM-044","n":"Mecánica Cuántica II"},{"c":"FAM-045","n":"Física del Estado Sólido"},{"c":"FAM-046","n":"Física Contemporánea"},{"c":"FAM-047","n":"Seminarios Astronómicos"},{"c":"FAM-048","n":"Astronomía de Posición y Métodos Numéricos"},{"c":"FAM-049","n":"Laboratorio de Termodinámica y Electromagnetismo"},{"c":"FAM-050","n":"Introducción a la Astrofísica"},{"c":"FAM-051","n":"Óptica Astronómica"},{"c":"FAM-052","n":"Laboratorio de Óptica Astronómica"},{"c":"FAM-053","n":"Astronomía Observacional y Reducción de Datos"},{"c":"FAM-054","n":"Elementos de Relatividad General"},{"c":"FAM-055","n":"Astrofísica General"},{"c":"FAM-056","n":"Mecánica Celeste"},{"c":"FAM-057","n":"Elementos de Mecánica Cuántica"},{"c":"FAM-058","n":"Mecánica de Fluidos"},{"c":"FAM-059","n":"Introducción a la Astronomía Galáctica y Extragaláctica"},{"c":"FAM-060","n":"Seminario I"},{"c":"FAM-061","n":"Seminario II"},{"c":"FAM-062","n":"Matemática Discreta I"},{"c":"FAM-063","n":"Cálculo I"},{"c":"FAM-064","n":"Introducción a los Algoritmos"},{"c":"FAM-065","n":"Álgebra Lineal"},{"c":"FAM-066","n":"Cálculo II"},{"c":"FAM-067","n":"Algoritmos y Estructuras de Datos I"},{"c":"FAM-068","n":"Análisis Numérico"},{"c":"FAM-069","n":"Algoritmos y Estructuras de Datos II"},{"c":"FAM-070","n":"Organización del Computador"},{"c":"FAM-071","n":"Introducción a la Lógica y la Computación"},{"c":"FAM-072","n":"Probabilidad y Estadística"},{"c":"FAM-073","n":"Sistemas Operativos"},{"c":"FAM-074","n":"Paradigmas de Programación"},{"c":"FAM-075","n":"Matemática Discreta II"},{"c":"FAM-076","n":"Redes y Sistemas Distribuidos"},{"c":"FAM-077","n":"Bases de Datos"},{"c":"FAM-078","n":"Computación y Sociedad"},{"c":"FAM-079","n":"Ingeniería del Software I"},{"c":"FAM-080","n":"Lenguajes Formales y Computabilidad"},{"c":"FAM-081","n":"Inteligencia Artificial"},{"c":"FAM-082","n":"Inglés"},{"c":"FAM-083","n":"Arquitectura de Computadoras"},{"c":"FAM-084","n":"Ingeniería del Software II"},{"c":"FAM-085","n":"Lenguajes y Compiladores"},{"c":"FAM-086","n":"Álgebra"},{"c":"FAM-087","n":"Modelos y Simulación"},{"c":"FAM-088","n":"Física"},{"c":"FAM-089","n":"Álgebra Lineal Numérica"},{"c":"FAM-090","n":"Algoritmos y Programación"},{"c":"FAM-091","n":"Física I"},{"c":"FAM-092","n":"Cálculo Vectorial"},{"c":"FAM-093","n":"Física II"},{"c":"FAM-094","n":"Funciones Complejas"},{"c":"FAM-095","n":"Algoritmos y Estructura de Datos"},{"c":"FAM-096","n":"Análisis Numérico III"},{"c":"FAM-097","n":"Matemática Financiera"},{"c":"FAM-098","n":"Investigación de Operaciones"},{"c":"FAM-099","n":"Ciencia de Datos"},{"c":"FAM-100","n":"Sistemas de Control"},{"c":"FAM-101","n":"Modelos de Programación"},{"c":"FAM-102","n":"Gestión de Proyectos"},{"c":"FAM-103","n":"Introducción a la Atmósfera"},{"c":"FAM-104","n":"Química General"},{"c":"FAM-105","n":"Instrumental y Prácticas de Laboratorio I"},{"c":"FAM-106","n":"Hidrometeorología I"},{"c":"FAM-107","n":"Física III"},{"c":"FAM-108","n":"Hidrología y Procesos Hidráulicos"},{"c":"FAM-109","n":"Termodinámica de la Atmósfera"},{"c":"FAM-110","n":"Informática"},{"c":"FAM-111","n":"Hidrometeorología II"},{"c":"FAM-112","n":"Instrumental y Prácticas de Laboratorio II"},{"c":"FAM-113","n":"Dinámica de la Atmósfera I"},{"c":"FAM-114","n":"Análisis de Series Temporales"},{"c":"FAM-115","n":"Sistemas de Alerta Hidrometeorológicos"},{"c":"FAM-116","n":"Meteorología Sinóptica"},{"c":"FAM-117","n":"Introducción al Sensado Remoto"},{"c":"FAM-118","n":"Modelos Hidrológicos"},{"c":"FAM-119","n":"Química de la Atmósfera"},{"c":"FAM-120","n":"Climatología"},{"c":"FAM-121","n":"Modelado Numérico de Procesos Hidrometeorológicos"},{"c":"FAM-122","n":"Sensores Remotos y SIG"},{"c":"FAM-123","n":"Variabilidad y Cambio Climático"},{"c":"FAM-124","n":"Dinámica de la Atmósfera II"},{"c":"FAM-125","n":"Complementos de Álgebra Lineal"},{"c":"FAM-126","n":"Psicología del Aprendizaje"},{"c":"FAM-127","n":"Elementos de Física"},{"c":"FAM-128","n":"Pedagogía"},{"c":"FAM-129","n":"Geometría I"},{"c":"FAM-130","n":"Didáctica Especial y Taller de Matemática"},{"c":"FAM-131","n":"Geometría II"},{"c":"FAM-132","n":"Computación"},{"c":"FAM-133","n":"Introducción a Probabilidad y Estadística"},{"c":"FAM-134","n":"Elementos de Funciones Complejas"},{"c":"FAM-135","n":"Metodología y Práctica de la Enseñanza (Matemática)"},{"c":"FAM-136","n":"Seminario Formador de Formadores"},{"c":"FAM-137","n":"Elementos de Topología"},{"c":"FAM-138","n":"Elementos de Funciones Reales"},{"c":"FAM-139","n":"Mecánica Clásica"},{"c":"FAM-140","n":"Historia de la Matemática"},{"c":"FAM-141","n":"Abordaje STEAM y Modelización Matemática en Educación"},{"c":"FAM-142","n":"Complementos de Análisis Matemático"},{"c":"FAM-143","n":"Didáctica Especial y Taller de Física"},{"c":"FAM-144","n":"Metodología y Práctica de la Enseñanza (Física)"},{"c":"FAM-145","n":"Física Moderna"}],"equiv":[["FAM-003","FAM-063"],["FAM-086","FAM-065"],["FAM-007","FAM-066"]]};
+/* =============================================================================== */
+const TIPOS=[["Resúmenes","📝","Resúmenes y apuntes de clase"],["Parciales y finales","🧾","Exámenes de años anteriores"],["Prácticos y guías","✏️","Guías resueltas y prácticos"],["Libros y teóricos","📚","Libros, teóricos y bibliografía"]];
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CUATL={"1C":"1° cuatrimestre","2C":"2° cuatrimestre","A":"Anual","OPT":"Optativas y sin cuatrimestre","N":"Nivelación"};
+const ESTADO={vigente:["Vigente","ok"],nuevo:["Plan nuevo","ok"],"en extinción":["En extinción","warn"]};
+
+/* ---- índices ---- */
+const CAR={},MAT={},USOS={};
+DATA.carreras.forEach(c=>{CAR[c.id]=c;c.planes.forEach(p=>p.cursos.forEach(([a,q,code,b])=>{if(code){(USOS[code]=USOS[code]||[]).push({car:c.id,plan:p.id,a,q})}}))});
+DATA.materias.forEach(m=>{
+  MAT[m.c]=m;
+  const stop=new Set(["de","la","los","y","a","el","del","en"]);
+  const ws=m.n.replace(/[()]/g,"").split(/\s+/),ini=(keep)=>ws.filter(w=>!/^[IVX]+$/.test(w)&&(keep.includes(w.toLowerCase())||!stop.has(w.toLowerCase()))).map(w=>w[0]).join("").toLowerCase();
+  m.sig=[ini([]),ini(["y"])].join(" ");
+  m.h=norm(m.n+" "+m.c+" "+m.sig);
+  m.uso=USOS[m.c]||[];
+  m.hc=norm(m.uso.map(u=>CAR[u.car].nombre+" "+CAR[u.car].corto).join(" "));
+  m.eq=[];
+});
+DATA.equiv.forEach(([a,b])=>{MAT[a].eq.push(b);MAT[b].eq.push(a)});
+const aYear=a=>a===0?"Nivelación":a+"° año";
+const planOf=(cid,pid)=>CAR[cid].planes.find(p=>p.id===pid);
+let favs=new Set(store.get("favs",[]));
+const F={q:"",car:"",plan:"",a:"",cu:"",fav:false};
+
+/* ---- tema ---- */
+const ICON={sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'};
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
+function applyTheme(){const t=store.get("theme",null);if(t)document.documentElement.dataset.theme=t;$("#theme").innerHTML=isDark()?ICON.sun:ICON.moon}
+$("#theme").onclick=()=>{store.set("theme",isDark()?"light":"dark");applyTheme()};
+applyTheme();
+
+/* ---- filtros ---- */
+function matches(m){
+  const toks=norm(F.q).split(/\s+/).filter(Boolean);
+  let score=0;
+  for(const t of toks){
+    if(m.h.startsWith(t)||m.h.includes(" "+t)){score+=3}else if(m.h.includes(t)){score+=2}else if(m.hc.includes(t)){score+=1}else return null;
+  }
+  if(F.fav&&!favs.has(m.c))return null;
+  let us=m.uso;
+  if(F.car)us=us.filter(u=>u.car===F.car);
+  if(F.plan)us=us.filter(u=>u.plan===F.plan);
+  if(F.a!=="")us=us.filter(u=>F.a==="opt"?u.q==="OPT":(u.a===+F.a&&u.q!=="OPT"));
+  if(F.cu)us=us.filter(u=>u.q===F.cu);
+  if(!us.length)return null;
+  return{m,us,score};
+}
+function results(){
+  const r=DATA.materias.map(matches).filter(Boolean);
+  const hasQ=F.q.trim();
+  r.sort((x,y)=>hasQ?(y.score-x.score||x.m.n.localeCompare(y.m.n,"es")):(F.car?(x.us[0].a-y.us[0].a||x.us[0].q.localeCompare(y.us[0].q)||x.m.n.localeCompare(y.m.n,"es")):x.m.n.localeCompare(y.m.n,"es")));
+  return r;
+}
+function cardHTML({m,us}){
+  const meta=[];
+  if(F.car||F.plan){
+    const u=us[0],p=planOf(u.car,u.plan);
+    meta.push(`<span class="tag">${u.q==="OPT"?"Optativa":esc(aYear(u.a))}${u.q!=="OPT"&&u.q!=="N"?" · "+u.q:""}</span>`);
+    if(CAR[u.car].planes.length>1)meta.push(`<span class="tag">${esc(p.nombre)}</span>`);
+  }else{
+    const ids=[...new Set(us.map(u=>u.car))];
+    ids.slice(0,3).forEach(id=>meta.push(`<span class="tag">${esc(CAR[id].corto)}</span>`));
+    if(ids.length>3)meta.push(`<span class="tag">+${ids.length-3}</span>`);
+  }
+  const f=favs.has(m.c);
+  return `<a class="card" href="#apunteca/${m.c}"><span class="code">${m.c}</span><h3>${esc(m.n)}</h3><div class="meta">${meta.join("")}</div>
+  <button class="fav" data-fav="${m.c}" aria-pressed="${f}" aria-label="${f?"Quitar de guardadas":"Guardar materia"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button></a>`;
+}
+
+/* ---- vistas ---- */
+const view=$("#view");
+function carOptions(sel){
+  const g={};DATA.carreras.forEach(c=>(g[c.tipo]=g[c.tipo]||[]).push(c));
+  return Object.entries(g).map(([t,l])=>`<optgroup label="${esc(t)}">${l.map(c=>`<option value="${c.id}"${sel===c.id?" selected":""}>${esc(c.nombre)}</option>`).join("")}</optgroup>`).join("");
+}
+function viewApunteca(){
+  view.innerHTML=`<h1>Apuntes de FaMAF</h1><p class="lead">Buscá tu materia y entrá a su carpeta de resúmenes, parciales, prácticos y libros. Todo lo arma la gente de la facu.</p>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Materia, código o sigla (ej: ayed, análisis, FAM-012)" aria-label="Buscar materia" value="${esc(F.q)}"><kbd>/</kbd></div>
+  <div class="filters">
+    <div class="frow"><label for="fcar">Carrera</label><select id="fcar" class="grow"><option value="">Todas las carreras</option>${carOptions(F.car)}</select><select id="fplan" aria-label="Plan"></select></div>
+    <div class="frow"><label>Año</label><div class="chips" id="fa"></div></div>
+    <div class="frow"><label>Cuatrimestre</label><div class="chips" id="fcu"></div><button class="chip" id="ffav" aria-pressed="${F.fav}">★ Guardadas</button></div>
+  </div>
+  <div class="status"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear">Limpiar filtros</button></div>
+  <div class="grid" id="list"></div>`;
+  const chipSet=(el,items,key)=>{el.innerHTML=items.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${String(F[key])===String(v)}">${l}</button>`).join("");el.onclick=e=>{const b=e.target.closest(".chip");if(!b)return;F[key]=String(F[key])===b.dataset.v?"":b.dataset.v;sync()}};
+  function planSel(){
+    const s=$("#fplan"),c=CAR[F.car];
+    if(c&&c.planes.length>1){s.hidden=false;s.innerHTML=`<option value="">Todos los planes</option>`+c.planes.map(p=>`<option value="${p.id}"${F.plan===p.id?" selected":""}>${esc(p.nombre)} (${ESTADO[p.estado][0].toLowerCase()})</option>`).join("")}else{s.hidden=true;F.plan=c&&c.planes.length===1?"":F.plan&&c?F.plan:""}
+  }
+  function sync(){
+    planSel();
+    chipSet($("#fa"),[[0,"Nivelación"],[1,"1°"],[2,"2°"],[3,"3°"],[4,"4°"],[5,"5°"],["opt","Optativas"]],"a");
+    chipSet($("#fcu"),[["1C","1C"],["2C","2C"],["A","Anual"]],"cu");
+    $("#ffav").setAttribute("aria-pressed",F.fav);
+    const r=results();
+    $("#count").textContent=r.length+(r.length===1?" materia":" materias");
+    $("#list").innerHTML=r.length?r.map(cardHTML).join(""):`<div class="empty" style="grid-column:1/-1"><b>No encontramos esa materia.</b><p class="lead" style="margin:6px auto 12px">Probá con menos palabras, sacá algún filtro, o buscá por sigla (por ejemplo “ayed”).</p><button class="btn ghost" id="clear2">Limpiar filtros</button></div>`;
+    const c2=$("#clear2");if(c2)c2.onclick=clear;
+  }
+  const clear=()=>{Object.assign(F,{q:"",car:"",plan:"",a:"",cu:"",fav:false});viewApunteca()};
+  $("#q").oninput=e=>{F.q=e.target.value;sync()};
+  $("#fcar").onchange=e=>{F.car=e.target.value;F.plan="";sync()};
+  $("#fplan").onchange=e=>{F.plan=e.target.value;sync()};
+  $("#ffav").onclick=()=>{F.fav=!F.fav;sync()};
+  $("#clear").onclick=clear;
+  $("#list").addEventListener("click",e=>{const b=e.target.closest("[data-fav]");if(!b)return;e.preventDefault();e.stopPropagation();const c=b.dataset.fav;favs.has(c)?favs.delete(c):favs.add(c);store.set("favs",[...favs]);if(F.fav)sync();else{b.setAttribute("aria-pressed",favs.has(c))}});
+  sync();
+}
+function folderHref(code,tipo){const id=CFG.FOLDERS[code+":"+tipo]||CFG.FOLDERS[code];return id?"https://drive.google.com/drive/folders/"+encodeURIComponent(id):null}
+function viewMateria(code){
+  const m=MAT[code];
+  if(!m){view.innerHTML=`<div class="empty"><b>Esa materia no existe.</b><p><a href="#apunteca">Volver al buscador</a></p></div>`;return}
+  const byCar={};m.uso.forEach(u=>(byCar[u.car]=byCar[u.car]||[]).push(u));
+  const uses=Object.entries(byCar).map(([cid,us])=>us.map(u=>{const p=planOf(cid,u.plan);return `<li><a href="#planes/${cid}/${u.plan}"><b>${esc(CAR[cid].nombre)}</b></a><span class="tag">${esc(p.nombre)}</span><span class="tag">${u.q==="OPT"?"Optativa":esc(aYear(u.a))+(u.q==="N"?"":" · "+u.q)}</span></li>`}).join("")).join("");
+  const eq=m.eq.map(c=>`<a class="tag" href="#apunteca/${c}">${esc(MAT[c].n)}</a>`).join(" ");
+  const f=favs.has(code);
+  view.innerHTML=`<div class="crumb"><a href="#apunteca">← Todas las materias</a></div>
+  <span class="code">${m.c}</span><h1>${esc(m.n)}</h1>
+  <div class="frow" style="margin:8px 0 16px"><a class="btn" href="#subir/${m.c}">⬆ Subir un apunte</a><button class="btn ghost" id="favb" aria-pressed="${f}">${f?"★ Guardada":"☆ Guardar"}</button></div>
+  <div class="panel"><h2>Material</h2><div class="kinds">${TIPOS.map(([t,i,d])=>{const h=folderHref(m.c,t);return h?`<a class="kind" href="${h}" target="_blank" rel="noopener"><span class="i">${i}</span><span><b>${t}</b><small>${d}</small></span></a>`:`<div class="kind off"><span class="i">${i}</span><span><b>${t}</b><small>Todavía sin carpeta</small></span></div>`}).join("")}</div>
+  ${CFG.FOLDERS[m.c]||Object.keys(CFG.FOLDERS).some(k=>k.startsWith(m.c))?"":`<p class="hint">Esta materia todavía no tiene carpeta. Si tenés algo, <a href="#subir/${m.c}">subilo</a> y lo ordenamos.</p>`}</div>
+  <div class="panel"><h2>Dónde se cursa</h2><ul class="uses">${uses}</ul>${eq?`<p class="hint" style="margin-top:12px">Equivale en otro plan a: ${eq}</p>`:""}</div>`;
+  $("#favb").onclick=e=>{favs.has(code)?favs.delete(code):favs.add(code);store.set("favs",[...favs]);viewMateria(code)};
+}
+let PSEL={car:"lcc",plan:""};
+function viewPlanes(cid,pid){
+  if(cid&&CAR[cid]){PSEL.car=cid;PSEL.plan=pid||""}
+  const c=CAR[PSEL.car];
+  if(!c.planes.some(p=>p.id===PSEL.plan))PSEL.plan=c.planes[0].id;
+  const p=planOf(c.id,PSEL.plan);
+  const [elabel,ecls]=ESTADO[p.estado];
+  view.innerHTML=`<h1>Planes de estudio</h1><p class="lead">Las materias de cada carrera por año y cuatrimestre. Tocá una para ir a sus apuntes.</p>
+  <div class="frow" style="margin-bottom:14px"><select id="pcar" class="grow" aria-label="Carrera">${carOptions(c.id)}</select>${c.planes.length>1?`<select id="pplan" aria-label="Plan">${c.planes.map(x=>`<option value="${x.id}"${x.id===p.id?" selected":""}>${esc(x.nombre)}</option>`).join("")}</select>`:""}</div>
+  <div class="frow" style="margin-bottom:10px"><span class="tag ${ecls}">${elabel}</span><b>${esc(c.nombre)} · ${esc(p.nombre)}</b></div>
+  ${p.nota?`<div class="note${p.pendiente?" warn":""}">${esc(p.nota)}</div>`:""}
+  ${p.pendiente?"":`<div class="years" id="yrs"></div>`}
+  <p class="hint" style="margin-top:14px">Fuente: <a href="${p.fuente}" target="_blank" rel="noopener">página oficial de la carrera</a>${p.corr?` · <a href="${p.corr}" target="_blank" rel="noopener">correlatividades (PDF oficial)</a>`:""}. Las correlatividades las publica FaMAF en PDF aparte: consultá siempre la versión vigente.</p>`;
+  $("#pcar").onchange=e=>{PSEL.car=e.target.value;PSEL.plan="";viewPlanes()};
+  const ps=$("#pplan");if(ps)ps.onchange=e=>{PSEL.plan=e.target.value;viewPlanes()};
+  if(p.pendiente)return;
+  const by={};p.cursos.forEach(([a,q,code,b])=>{((by[a]=by[a]||{})[q]=by[a][q]||[]).push({code,b})});
+  const order=["N","1C","2C","A","OPT"];
+  $("#yrs").innerHTML=Object.keys(by).map(Number).sort((x,y)=>x-y).map(a=>`<section class="year"><h3>${aYear(a)}</h3>${order.filter(q=>by[a][q]).map(q=>`${a===0?"":`<div class="cuat">${CUATL[q]}</div>`}${by[a][q].map(({code,b})=>code?`<a class="sub" href="#apunteca/${code}">${esc(MAT[code].n)}</a>`:`<span class="sub block">${esc(b)} <small>(a elección)</small></span>`).join("")}`).join("")}</section>`).join("");
+}
+let sending=false;
+function viewSubir(code){
+  const m=code&&MAT[code]?MAT[code]:null;
+  const yr=new Date().getFullYear();
+  const car=m?Object.keys(m.uso.reduce((o,u)=>(o[u.car]=1,o),{}))[0]:"";
+  view.innerHTML=`<h1>Subí un apunte</h1><p class="lead">Un moderador de ABM lo revisa antes de publicarlo. Te avisamos por mail cuando esté.</p>
+  ${CFG.APU_URL?"":`<div class="note warn">El envío todavía no está activado en esta versión. Podés probar el formulario, pero hay que cargar la dirección del Apps Script en <code>CFG.APU_URL</code> para que los archivos lleguen.</div>`}
+  <form class="panel" id="form" novalidate>
+    <div class="f"><label for="scar">Carrera</label><select id="scar" required><option value="">Elegí tu carrera…</option>${carOptions(car)}</select></div>
+    <div class="f"><label for="smat">Materia</label><select id="smat" required></select></div>
+    <div class="f"><label for="syear">Año en que la cursaste o rendiste</label><select id="syear">${Array.from({length:9},(_,i)=>yr-i).map(y=>`<option>${y}</option>`).join("")}</select></div>
+    <div class="f"><label for="stipo">Tipo de material</label><select id="stipo">${TIPOS.map(t=>`<option>${t[0]}</option>`).join("")}</select></div>
+    <div class="f"><label for="sfiles">Archivos (hasta 5, 10 MB cada uno)</label><input id="sfiles" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.pptx,.txt,.zip"><div class="hint">PDF, fotos, Word, PowerPoint, texto o ZIP.</div></div>
+    <div class="f"><label for="smail">Tu mail</label><input id="smail" type="email" autocomplete="email" placeholder="para avisarte cuando se publique" required><div class="hint">Lo usamos solo para avisarte. No se publica.</div></div>
+    <div class="f"><label style="font-weight:500;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="sok" required style="margin-top:4px"> <span>Es material propio o de libre circulación, y no incluye datos personales de nadie.</span></label></div>
+    <input class="hp" id="shp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" id="sbtn" type="submit" ${CFG.APU_URL?"":"disabled"}>Enviar para revisión</button>
+    <div id="smsg" role="status"></div>
+  </form>`;
+  const fillMat=()=>{
+    const cid=$("#scar").value;
+    const list=DATA.materias.filter(x=>!cid||x.uso.some(u=>u.car===cid)).sort((a,b)=>a.n.localeCompare(b.n,"es"));
+    $("#smat").innerHTML=`<option value="">Elegí la materia…</option>`+list.map(x=>`<option value="${x.c}"${m&&m.c===x.c?" selected":""}>${esc(x.n)} (${x.c})</option>`).join("");
+  };
+  $("#scar").onchange=()=>{fillMat()};fillMat();
+  $("#form").onsubmit=async e=>{
+    e.preventDefault();if(sending)return;
+    const msg=$("#smsg"),say=(t,c)=>{msg.className="msg "+c;msg.textContent=t};
+    const files=[...$("#sfiles").files],mail=$("#smail").value.trim(),mc=$("#smat").value;
+    if(!$("#scar").value||!mc)return say("Elegí carrera y materia.","err");
+    if(!files.length)return say("Adjuntá al menos un archivo.","err");
+    if(files.length>5)return say("Máximo 5 archivos por envío.","err");
+    if(files.some(f=>f.size>10*1024*1024))return say("Un archivo pasa los 10 MB.","err");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail))return say("Revisá el mail.","err");
+    if(!$("#sok").checked)return say("Tenés que confirmar que el material es tuyo o de libre circulación.","err");
+    if($("#shp").value)return;
+    sending=true;$("#sbtn").disabled=true;say("Subiendo…","ok");
+    try{
+      const toB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(f)});
+      const payload={carrera:CAR[$("#scar").value].nombre,codigo:mc,materia:MAT[mc].n,anio:$("#syear").value,tipo:$("#stipo").value,mail,
+        archivos:await Promise.all(files.map(async f=>({nombre:f.name,mime:f.type||"application/octet-stream",data:await toB64(f)})))};
+      const r=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});
+      const j=await r.json();
+      if(!j.ok)throw new Error(j.error||"Error");
+      $("#form").reset();fillMat();say("¡Listo! Lo recibimos y lo revisamos pronto. Gracias por sumar.","ok");
+    }catch(err){say("No pudimos enviarlo. Probá de nuevo en un rato o escribinos por Instagram.","err")}
+    sending=false;$("#sbtn").disabled=!CFG.APU_URL;
+  };
+}
+function viewAcerca(){
+  view.innerHTML=`<h1>Qué es esto</h1>
+  <div class="panel"><p>La Apunteca es un lugar para que los apuntes de FaMAF no se pierdan en chats y pendrives. Cada materia tiene su carpeta con resúmenes, parciales y finales, prácticos y libros.</p>
+  <p>La armamos desde la <b>Agrupación Bialet Massé (ABM)</b>. No somos el Centro de Estudiantes y esta web no es oficial de la facultad.</p></div>
+  <div class="panel"><h2>Cómo sumar</h2><p>Entrá a <a href="#subir">Subir</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p><p>Si sos de ingreso, sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>.</p></div>
+  <div class="panel"><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados el ${esc(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></div>`;
+}
+const TABS={apunteca:viewApunteca,planes:viewPlanes,subir:viewSubir,acerca:viewAcerca};
+function route(){
+  const [t="apunteca",a,b]=location.hash.replace(/^#\/?/,"").split("/");
+  const tab=TABS[t]?t:"apunteca";
+  document.querySelectorAll("nav.tabs a").forEach(l=>l.toggleAttribute("aria-current",l.dataset.tab===tab)||l.removeAttribute("aria-current"));
+  document.querySelectorAll("nav.tabs a").forEach(l=>{if(l.dataset.tab===tab)l.setAttribute("aria-current","page")});
+  if(tab==="apunteca"&&a)viewMateria(a);
+  else if(tab==="planes")viewPlanes(a,b);
+  else if(tab==="subir")viewSubir(a);
+  else TABS[tab]();
+  scrollTo(0,0);
+  document.title=(tab==="apunteca"&&a&&MAT[a]?MAT[a].n+" · ":"")+"Apunteca FaMAF · ABM";
+}
+addEventListener("hashchange",route);
+addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){const q=$("#q");if(q){e.preventDefault();q.focus()}}});
+(async()=>{
+  try{const r=await fetch(CFG.FOLDERS_URL);if(r.ok){const j=await r.json();Object.assign(CFG.FOLDERS,j)}}catch(e){}
+  route();
+})();
+</script>
+</body>
+</html>
