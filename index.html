@@ -115,6 +115,17 @@ footer{border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);f
 footer p{margin:4px 0;max-width:80ch}
 .skel{height:92px;border-radius:var(--radius);background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
+.nov{display:grid;gap:10px;margin:0 0 16px}
+.novc{display:flex;gap:12px;align-items:flex-start;background:var(--brand-soft);border-radius:var(--radius);padding:14px}
+.novc .em{font-size:26px;line-height:1}
+.novc b{display:block}.novc p{margin:2px 0 8px;color:var(--muted);font-size:14.5px}
+.evl{display:grid;gap:10px}
+.ev{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
+.db{flex:none;width:58px;text-align:center;background:var(--brand-soft);border-radius:12px;padding:8px 0;color:var(--brand)}
+.db b{display:block;font-size:22px;line-height:1}.db small{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ev h3{margin:0 0 2px;font-size:16px;line-height:1.25}
+.ev .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:14px;font-weight:600}
+.btn.sm{padding:7px 14px;font-size:14px}
 @media(max-width:640px){
   header.top{backdrop-filter:none;background:var(--bg)}
   .frow>.chips{flex:1 0 100%}
@@ -135,6 +146,7 @@ footer p{margin:4px 0;max-width:80ch}
   <nav class="tabs" aria-label="Secciones">
     <a href="#apunteca" data-tab="apunteca">Apuntes</a>
     <a href="#planes" data-tab="planes">Planes</a>
+    <a href="#agenda" data-tab="agenda">Agenda</a>
     <a href="#subir" data-tab="subir">Subir</a>
     <a href="#acerca" data-tab="acerca">Acerca</a>
   </nav>
@@ -237,6 +249,7 @@ function carOptions(sel){
 }
 function viewApunteca(){
   view.innerHTML=`<h1>Apuntes de FaMAF</h1><p class="lead">Buscá tu materia y entrá a su carpeta de resúmenes, parciales, prácticos y libros. Todo lo arma la gente de la facu.</p>
+  <div class="nov" id="nov"></div>
   <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Materia, código o sigla (ej: ayed, análisis, FAM-012)" aria-label="Buscar materia" value="${esc(F.q)}"><kbd>/</kbd></div>
   <div class="filters">
@@ -268,7 +281,7 @@ function viewApunteca(){
   $("#ffav").onclick=()=>{F.fav=!F.fav;sync()};
   $("#clear").onclick=clear;
   $("#list").addEventListener("click",e=>{const b=e.target.closest("[data-fav]");if(!b)return;e.preventDefault();e.stopPropagation();const c=b.dataset.fav;favs.has(c)?favs.delete(c):favs.add(c);store.set("favs",[...favs]);if(F.fav)sync();else{b.setAttribute("aria-pressed",favs.has(c))}});
-  sync();
+  sync();fillNov();
 }
 function folderHref(code,tipo){const id=CFG.FOLDERS[code+":"+tipo]||CFG.FOLDERS[code];return id?"https://drive.google.com/drive/folders/"+encodeURIComponent(id):null}
 function viewMateria(code){
@@ -362,7 +375,39 @@ function viewAcerca(){
   <div class="panel"><h2>Cómo sumar</h2><p>Entrá a <a href="#subir">Subir</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p><p>Si sos de ingreso, sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>.</p></div>
   <div class="panel"><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados el ${esc(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></div>`;
 }
-const TABS={apunteca:viewApunteca,planes:viewPlanes,subir:viewSubir,acerca:viewAcerca};
+
+let AG=null,AGERR=false;
+const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const okUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+function novHTML(list){return list.map(n=>`<div class="novc"><div class="em">${esc(n.e||"📣")}</div><div><b>${esc(n.t)}</b>${n.x?`<p>${esc(n.x)}</p>`:""}${okUrl(n.u)?`<a class="btn sm" href="${esc(okUrl(n.u))}" target="_blank" rel="noopener">${esc(n.b||"Ver más")}</a>`:""}</div></div>`).join("")}
+function calLink(e){
+  const f=e.f.replace(/-/g,"");let dates=f+"/"+f;
+  if(/^\d{1,2}:\d{2}$/.test(e.h)){const [h,m]=e.h.split(":").map(Number),p=n=>String(n).padStart(2,"0");dates=f+"T"+p(h)+p(m)+"00/"+f+"T"+p(Math.min(h+1,23))+p(m)+"00"}
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(e.t)+"&dates="+dates+"&location="+encodeURIComponent(e.l||"")+"&ctz=America/Argentina/Cordoba";
+}
+function viewAgenda(){
+  let body;
+  if(AGERR||!CFG.APU_URL)body=`<div class="empty"><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
+  else if(!AG)body=`<div class="skel"></div>`;
+  else{
+    const nov=AG.novedades.length?`<div class="nov">${novHTML(AG.novedades)}</div>`:"";
+    const evs=AG.eventos.length?`<div class="evl">${AG.eventos.map(e=>{const [y,m,d]=e.f.split("-").map(Number),dt=new Date(y,m-1,d);
+      return `<div class="ev"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta"><span>${DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a href="${esc(okUrl(e.u))}" target="_blank" rel="noopener">Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`}).join("")}</div>`
+      :`<div class="empty"><b>Todavía no hay eventos cargados.</b><p class="lead" style="margin:6px auto">Cuando haya charlas, inscripciones o fechas importantes las vas a ver acá.</p></div>`;
+    body=nov+`<h2>Próximos eventos</h2>`+evs;
+  }
+  view.innerHTML=`<h1>Agenda</h1><p class="lead">Charlas, inscripciones y fechas que te pueden servir.</p>${body}`;
+}
+async function loadAgenda(){
+  if(!CFG.APU_URL)return;
+  try{const r=await fetch(CFG.APU_URL+"?action=agenda");const j=await r.json();AG={eventos:j.eventos||[],novedades:j.novedades||[]}}catch(e){AGERR=true}
+  const h=location.hash.replace(/^#\/?/,"").split("/")[0];
+  if(h==="agenda")viewAgenda();
+  else if(!h||h==="apunteca"){const el=$("#nov");if(el)fillNov()}
+}
+function fillNov(){const el=$("#nov");if(!el||!AG)return;const d=AG.novedades.filter(n=>n.d);el.innerHTML=d.length?novHTML(d):""}
+const TABS={apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,acerca:viewAcerca};
 function route(){
   const [t="apunteca",a,b]=location.hash.replace(/^#\/?/,"").split("/");
   const tab=TABS[t]?t:"apunteca";
@@ -381,6 +426,7 @@ addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(doc
   try{const r=await fetch(CFG.FOLDERS_URL);if(r.ok){const j=await r.json();Object.assign(CFG.FOLDERS,j)}}catch(e){}
   if(CFG.APU_URL){try{const r=await fetch(CFG.APU_URL+"?action=carpetas");if(r.ok){Object.assign(CFG.FOLDERS,await r.json())}}catch(e){}}
   route();
+  loadAgenda();
 })();
 </script>
 </body>
