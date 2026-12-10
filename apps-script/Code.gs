@@ -222,3 +222,49 @@ function agenda_() {
   cache.put('agenda', JSON.stringify(out), 300);
   return out;
 }
+
+/* ================= IMPORTAR MATERIAL DE FAMAF-resources =================
+ * Copia a Drive el material de https://github.com/FAMAF-resources (licencia MIT), ya ordenado por materia y tipo.
+ * Correr UNA vez a mano: importarRecursos(). Se reprograma sola cada minuto hasta terminar y al final registra las carpetas.
+ */
+const IMPORT_JSON = 'https://abmfamaf.github.io/data/import-famaf-resources.json';
+const CREDITO = 'Material copiado de https://github.com/FAMAF-resources (licencia MIT).\n' +
+  'Copyright (c) FAMAF-resources y sus colaboradores. Se distribuye bajo la licencia MIT:\n' +
+  'https://github.com/FAMAF-resources/Welcome/blob/main/LICENSE\n\nOrdenado para la Apunteca por la ' + GRUPO + '.';
+function importarRecursos() {
+  const t0 = Date.now(), P = PropertiesService.getScriptProperties();
+  let i = Number(P.getProperty('IMP_I') || 0);
+  const a = JSON.parse(UrlFetchApp.fetch(IMPORT_JSON).getContentText()).archivos;
+  const web = JSON.parse(UrlFetchApp.fetch(WEB_JSON).getContentText()), nom = {};
+  web.materias.forEach(function (m) { nom[m.c] = m.n; });
+  const root = DriveApp.getFolderById(ROOT_FOLDER), cache = {};
+  const dir = function (x) {
+    const k = x.c + '|' + x.t + '|' + x.p;
+    if (cache[k]) return cache[k];
+    let f = folder_(folder_(folder_(root, x.c + ' · ' + nom[x.c]), x.t), 'Comunidad FAMAF-resources');
+    if (!f.getFilesByName('LEEME - Créditos.txt').hasNext()) f.createFile('LEEME - Créditos.txt', CREDITO);
+    String(x.p).split('/').filter(String).forEach(function (s) { f = folder_(f, s); });
+    return (cache[k] = f);
+  };
+  for (; i < a.length; i++) {
+    if (Date.now() - t0 > 270000) break;
+    const x = a[i], f = dir(x);
+    if (!f.getFilesByName(x.n).hasNext()) {
+      try {
+        const r = UrlFetchApp.fetch(x.u, { muteHttpExceptions: true });
+        if (r.getResponseCode() === 200) f.createFile(r.getBlob().setName(x.n));
+        else Logger.log('HTTP ' + r.getResponseCode() + ': ' + x.u);
+      } catch (e) { Logger.log('Error: ' + x.u + ' ' + e); }
+    }
+    P.setProperty('IMP_I', String(i + 1));
+  }
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'importarRecursos') ScriptApp.deleteTrigger(t); });
+  if (i < a.length) {
+    ScriptApp.newTrigger('importarRecursos').timeBased().after(60 * 1000).create();
+    Logger.log('Van ' + i + ' de ' + a.length + '. Sigue sola en 1 minuto.');
+  } else {
+    P.deleteProperty('IMP_I');
+    crearCarpetas();
+    Logger.log('Listo: ' + a.length + ' archivos importados.');
+  }
+}
