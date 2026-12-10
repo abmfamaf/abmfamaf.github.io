@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Apunteca FaMAF · ABM</title>
 <meta name="description" content="Apuntes, parciales y material de estudio de FaMAF-UNC, ordenados por materia. Hecho por la Agrupación Bialet Massé.">
+<link rel="canonical" href="https://abmfamaf.github.io/">
+<meta property="og:type" content="website"><meta property="og:title" content="Apunteca FaMAF · ABM"><meta property="og:description" content="Apuntes, parciales y material de estudio de FaMAF-UNC, ordenados por materia."><meta property="og:url" content="https://abmfamaf.github.io/"><meta property="og:locale" content="es_AR">
+<meta name="robots" content="index,follow">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231A409E'/%3E%3Cpath d='M9 8h10a4 4 0 0 1 4 4v12H13a4 4 0 0 1-4-4z' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M13 13h6M13 17h6' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -137,7 +140,7 @@ footer p{margin:4px 0;max-width:80ch}
   </nav>
   <button class="iconbtn" id="theme" aria-label="Cambiar tema claro u oscuro" title="Tema"></button>
 </div></header>
-<main id="main"><div class="wrap" id="view"></div></main>
+<main id="main"><div class="wrap" id="view"><noscript><h1>Apunteca FaMAF</h1><p>Apuntes, parciales y material de estudio de la Facultad de Matemática, Astronomía, Física y Computación (FaMAF, UNC), ordenados por materia. Hecha por la Agrupación Bialet Massé (ABM). Activá JavaScript para usarla.</p></noscript></div></main>
 <footer><div class="wrap">
   <p><b>Hecha por la Agrupación Bialet Massé (ABM).</b> No es un sitio oficial de FaMAF ni del Centro de Estudiantes.</p>
   <p>Planes y materias relevados de famaf.unc.edu.ar en diciembre de 2026. Antes de anotarte, chequeá siempre el plan y las correlatividades oficiales.</p>
@@ -376,6 +379,7 @@ addEventListener("hashchange",route);
 addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){const q=$("#q");if(q){e.preventDefault();q.focus()}}});
 (async()=>{
   try{const r=await fetch(CFG.FOLDERS_URL);if(r.ok){const j=await r.json();Object.assign(CFG.FOLDERS,j)}}catch(e){}
+  if(CFG.APU_URL){try{const r=await fetch(CFG.APU_URL+"?action=carpetas");if(r.ok){Object.assign(CFG.FOLDERS,await r.json())}}catch(e){}}
   route();
 })();
 </script>
