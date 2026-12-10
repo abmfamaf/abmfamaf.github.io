@@ -244,7 +244,6 @@ footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px
 .hero .wrap{position:relative}
 .hero .geo{position:absolute;right:-30px;bottom:-26px;width:min(470px,40vw);height:auto;pointer-events:none;animation:rise .8s .2s cubic-bezier(.22,1,.36,1) both}
 .hero .wrap>:not(.geo){position:relative;max-width:620px}
-.hero-logo{width:min(300px,64vw)!important;margin:0 0 6px!important}
 .hero h1{font-size:clamp(30px,5.4vw,46px);line-height:1.05}
 .kick2{display:block;font-weight:400;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:#DCE5FA;margin-bottom:10px}
 .btn.cta{background:var(--sun);color:var(--navy)}.btn.cta:hover{background:#FFDD66}
@@ -255,7 +254,6 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .feat.big .kick{font-weight:500;letter-spacing:.26em;font-size:clamp(12px,1.8vw,14px)}
 .orgbox{position:relative;isolation:isolate;overflow:hidden;border-radius:20px}
 .orgbox .geo{position:absolute;right:-90px;bottom:-110px;width:min(440px,48%);opacity:.32;pointer-events:none;z-index:-1}
-.org img.olog{width:min(300px,100%);justify-self:start;align-self:start}
 :root{--shadow:0 1px 2px rgba(14,26,58,.04)}
 .card,.ev,.panel{box-shadow:none}
 @media(max-width:820px){.hero .geo{right:-120px;bottom:auto;top:30px;width:420px;opacity:.13}.orgbox .geo{opacity:.35}}
