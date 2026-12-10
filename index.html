@@ -75,6 +75,7 @@ header.top :focus-visible,footer :focus-visible,.hero :focus-visible{outline-col
 .btn[disabled],.btn.off{opacity:.5;pointer-events:none}
 main{flex:1}
 #view.wrap{padding-top:22px;padding-bottom:60px}
+.lead{font-size:19px;color:var(--muted);margin:0 0 22px;max-width:56ch}
 h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:6px 0 6px;letter-spacing:-.02em}
 h2{font-size:20px;margin:0 0 10px}
 .lead{color:var(--muted);margin:0 0 18px;max-width:60ch}
@@ -197,6 +198,32 @@ h2.sec{font-size:22px;line-height:1.2;letter-spacing:-.01em;color:var(--ink);mar
 .ev h3{margin:0 0 2px;font-size:16px;line-height:1.25}
 .ev .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:14px;font-weight:600}
 .btn.sm{padding:7px 14px;font-size:14px}
+.org{margin-top:56px;padding-bottom:64px}
+.orgbox{background:var(--bar);color:#fff;border-radius:24px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;padding:52px 48px}
+.org h2{color:#fff;font-size:clamp(26px,4vw,38px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px}
+.org p{margin:0 0 22px;color:#DCE5FA;max-width:52ch}
+.org .acts{display:flex;gap:10px;flex-wrap:wrap}
+.org img{display:block;width:min(360px,100%);height:auto;justify-self:end}
+.org :focus-visible{outline-color:#fff}
+.btn.ghostw.lg{padding:14px 24px;font-size:17px}
+@media(max-width:700px){.orgbox{grid-template-columns:1fr;gap:26px;padding:32px 22px;border-radius:20px}.org img{justify-self:start;width:min(240px,70%);order:-1}}
+.about{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:start}
+.about section{padding:22px 0;border-top:1px solid var(--line)}
+.about section:first-child{border-top:0;padding-top:6px}
+.about h2{font-size:21px;margin:0 0 8px;letter-spacing:-.01em}
+.about p{margin:0 0 10px;max-width:62ch}
+.about aside{position:sticky;top:84px;border:1px solid var(--line);border-radius:var(--radius);padding:20px;background:var(--surface)}
+.about aside .lg{background:var(--bar);border-radius:12px;padding:18px;margin:0 0 16px}.about aside .lg img{display:block;width:100%;max-width:220px;height:auto;margin:0 auto}
+.about aside h2{font-size:18px}
+.about aside a.row{padding:12px 6px}
+@media(max-width:820px){.about{grid-template-columns:1fr;gap:12px}.about aside{position:static}}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:36px;align-items:start}
+footer .ft{max-width:46ch}
+footer h3{margin:0 0 10px;font-size:14px;color:#fff;font-weight:800}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+footer li a{display:inline-flex;align-items:center;min-height:36px;color:#DCE5FA;text-decoration:none;font-weight:500}
+footer li a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){footer .wrap{grid-template-columns:1fr 1fr;gap:26px}footer .wrap>div:first-child{grid-column:1/-1}}
 @media(max-width:820px){
   nav.tabs{display:none}
   .bar .iconbtn{display:none}
@@ -222,12 +249,11 @@ h2.sec{font-size:22px;line-height:1.2;letter-spacing:-.01em;color:var(--ink);mar
 </div><div class="menu" id="menu" hidden><div class="wrap"></div></div></header>
 <main id="main"><div id="homev" hidden></div><div class="wrap" id="view"><noscript><h1>Apunteca FaMAF</h1><p>Apuntes, parciales y material de estudio de la Facultad de Matemática, Astronomía, Física y Computación (FaMAF, UNC), ordenados por materia. Hecha por la Agrupación Bialet Massé (ABM). Activá JavaScript para usarla.</p></noscript></div></main>
 <footer><div class="wrap">
-  <img id="logo-f" alt="ABM · UNC" width="124" height="70">
-  <div class="ft">
-    <p><b>Hecha por la Agrupación Bialet Massé (ABM).</b></p>
-    <p>Planes y materias relevados de famaf.unc.edu.ar en diciembre de 2026. Antes de anotarte, chequeá siempre el plan y las correlatividades oficiales.</p>
-    <p><a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></p>
-  </div>
+  <div><img id="logo-f" alt="ABM · UNC" width="124" height="70">
+  <div class="ft"><p><b>Hecha por la Agrupación Bialet Massé (ABM).</b></p>
+  <p>Planes y materias relevados de famaf.unc.edu.ar en diciembre de 2026. Antes de anotarte, chequeá siempre el plan y las correlatividades oficiales.</p></div></div>
+  <div><h3>Apunteca</h3><ul><li><a href="#apunteca">Apuntes</a></li><li><a href="#planes">Planes de estudio</a></li><li><a href="#agenda">Agenda</a></li><li><a href="#subir">Subir un apunte</a></li></ul></div>
+  <div><h3>ABM</h3><ul><li><a href="#acerca">Quiénes somos</a></li><li><a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></li></ul></div>
 </div></footer>
 
 <script>
@@ -472,12 +498,19 @@ function viewSubir(code){
     sending=false;$("#sbtn").disabled=!CFG.APU_URL;
   };
 }
+const fechaLarga=iso=>{const m=/^(\d{4})-(\d{2})/.exec(iso||"");const M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];return m?`${M[+m[2]-1]} de ${m[1]}`:esc(iso||"")};
 function viewAcerca(){
-  view.innerHTML=`${back("#inicio","Inicio")}<h1>Qué es esto</h1>
-  <div class="panel"><p>La Apunteca es un lugar para que los apuntes de FaMAF no se pierdan en chats y pendrives. Cada materia tiene su carpeta con resúmenes, parciales y finales, prácticos y libros.</p>
-  <p>La armamos desde la <b>Agrupación Bialet Massé (ABM)</b>.</p></div>
-  <div class="panel"><h2>Cómo sumar</h2><p>Entrá a <a href="#subir">Subir</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p><p>Si sos de ingreso, sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>.</p></div>
-  <div class="panel"><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados el ${esc(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></div>`;
+  view.innerHTML=`${back("#inicio","Inicio")}<h1>Agrupación Bialet Massé</h1>
+  <p class="lead">Somos la agrupación estudiantil que armó la Apunteca de FaMAF.</p>
+  <div class="about"><div>
+  <section><h2>Qué es la Apunteca</h2><p>Un lugar para que los apuntes de FaMAF no se pierdan en chats y pendrives. Cada materia tiene su carpeta con resúmenes, parciales y finales, prácticos y libros.</p></section>
+  <section><h2>Cómo sumar material</h2><p>Entrá a <a href="#subir">Subir un apunte</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p></section>
+  <section><h2>Si estás en el ingreso</h2><p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>. En el <a href="#apunteca/FAM-001">Curso de Nivelación</a> tenés material para arrancar.</p></section>
+  <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></section>
+  </div>
+  <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261"></div><h2>Encontranos</h2>
+  <a class="row" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener"><span><b>@abm_famaf</b><small>Instagram</small></span>${ic(P.next,' class="arr"')}</a>
+  <a class="row" href="#subir"><span><b>Subir un apunte</b><small>Compartí tu material</small></span>${ic(P.next,' class="arr"')}</a></aside></div>`;
 }
 
 let AG=null,AGERR=false;
@@ -529,7 +562,7 @@ function viewHome(){
   hv.innerHTML=`<section class="hero"><div class="wrap">
     <img class="hero-logo" src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261">
     <h1>Todos los apuntes de FaMAF, en un solo lugar</h1>
-    <p>Resúmenes, parciales, prácticos y libros de cada materia, compartidos por estudiantes.</p>
+    <p>${Object.keys(MAT).length} materias de ${DATA.carreras.length} carreras, con carpetas de resúmenes, parciales, prácticos y libros que comparten los estudiantes.</p>
     <form class="hsearch" id="hform" role="search">${ic(P.search)}<input id="hq" type="search" autocomplete="off" placeholder="Buscá tu materia o su sigla" aria-label="Buscar materia"><div class="hres" id="hres" hidden></div></form>
     <div class="hero-cta"><a class="btn cta lg" href="#subir">${ic(P.upload,' width="20" height="20"')}<span>Subir un apunte</span></a><a class="btn ghostw lg" href="#apunteca">Ver todas las materias</a></div>
   </div></section>
@@ -542,7 +575,13 @@ function viewHome(){
       ${row("#acerca","info","Acerca","Qué es la Apunteca y quién la arma")}
     </nav></div>
     <div id="hev"></div>
-  </div>`;
+  </div>
+  <section class="org"><div class="wrap"><div class="orgbox">
+    <div class="orgtxt"><h2>Hecha por estudiantes, desde la Agrupación Bialet Massé</h2>
+    <p>Armamos la Apunteca para que el material de cada materia deje de perderse en chats y pendrives, y esté a mano de todos en FaMAF.</p>
+    <div class="acts"><a class="btn cta lg" href="#acerca"><span>Conocé a la Agrupación</span></a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
+    <img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261" loading="lazy">
+  </div></div></section>`;
   const hq=$("#hq"),hr=$("#hres");
   hq.oninput=()=>{const q=hq.value.trim(),r=quick(q);hr.hidden=!q;hr.innerHTML=r.length?r.map(({m})=>`<a href="#apunteca/${m.c}"><span class="code">${m.c}</span><b>${esc(m.n)}</b><small>${esc(carNames(m))}</small></a>`).join(""):`<a href="#apunteca" style="pointer-events:none;color:var(--muted)">No encontramos esa materia</a>`};
   $("#hform").onsubmit=e=>{e.preventDefault();Object.assign(F,{q:hq.value.trim(),car:"",plan:"",a:"",cu:"",fav:false});location.hash="#apunteca"};
