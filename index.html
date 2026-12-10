@@ -191,7 +191,7 @@ h2.sec{font-size:22px;line-height:1.2;letter-spacing:-.01em;color:var(--ink);mar
 .novc{display:flex;gap:12px;align-items:flex-start;background:var(--brand-soft);border-radius:var(--radius);padding:14px}
 .novc .em{font-size:24px;line-height:1;flex:none;width:36px;height:36px;border-radius:10px;background:var(--bg);color:var(--brand);display:grid;place-items:center}.novc .em svg{width:20px;height:20px}
 .novc b{display:block}.novc p{margin:2px 0 8px;color:var(--muted);font-size:14.5px}
-.evl{display:grid;gap:10px}
+.evl{display:grid;gap:10px}.rot{transition:opacity .25s ease-out}.rot.out{opacity:0}.ev.fix{border-left:3px solid var(--brand)}.tag{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:99px;background:var(--brand);color:var(--brand-ink);font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:2px}
 .ev{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
 .db{flex:none;width:58px;text-align:center;background:var(--brand-soft);border-radius:12px;padding:8px 0;color:var(--brand)}
 .db b{display:block;font-size:22px;line-height:1}.db small{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
@@ -513,7 +513,7 @@ function viewAcerca(){
   <a class="row" href="#subir"><span><b>Subir un apunte</b><small>Compartí tu material</small></span>${ic(P.next,' class="arr"')}</a></aside></div>`;
 }
 
-let AG=null,AGERR=false;
+let AG=null,AGERR=false,HROT=0;
 const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const okUrl=u=>/^https:\/\//i.test(u||"")?u:"";
@@ -526,14 +526,14 @@ function calLink(e){
 }
 const rango=e=>{const a=e.f.split("-").map(Number),b=e.ff.split("-").map(Number);return `Del ${a[2]} ${a[1]===b[1]?"":MESES[a[1]-1]+" "}al ${b[2]} ${MESES[b[1]-1]}`};
 const evHTML=e=>{const [y,m,d]=e.f.split("-").map(Number),dt=new Date(y,m-1,d);
-  return `<div class="ev"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta"><span>${e.ff?rango(e):DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a href="${esc(okUrl(e.u))}" target="_blank" rel="noopener">Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
+  return `<div class="ev${e.p===1?" fix":""}"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${e.p===1?`<span class="tag">Destacado</span>`:""}${esc(e.t)}</h3><div class="meta"><span>${e.ff?rango(e):DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a href="${esc(okUrl(e.u))}" target="_blank" rel="noopener">Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
 function viewAgenda(){
   let body;
   if(AGERR||!CFG.APU_URL)body=`<div class="empty"><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
   else if(!AG)body=`<div class="skel"></div>`;
   else{
     const nov=AG.novedades.length?`<div class="nov">${novHTML(AG.novedades)}</div>`:"";
-    const evs=AG.eventos.length?`<div class="evl">${AG.eventos.map(evHTML).join("")}</div>`
+    const evs=AG.eventos.length?`<div class="evl">${[...AG.eventos.filter(e=>e.p===1),...AG.eventos.filter(e=>e.p!==1)].map(evHTML).join("")}</div>`
       :`<div class="empty"><b>Todavía no hay eventos cargados.</b><p class="lead" style="margin:6px auto">Cuando haya charlas, inscripciones o fechas importantes las vas a ver acá.</p></div>`;
     body=nov+`<h2>Próximos eventos</h2>`+evs;
   }
@@ -554,8 +554,18 @@ function fillHome(){
   const nv=$("#hnov"),ev=$("#hev");if(!nv||!ev||!AG)return;
   const d=AG.novedades.filter(n=>n.d);
   nv.innerHTML=d.length?`<div class="blk"><h2 class="sec">Novedades</h2><div class="nov">${novHTML(d)}</div></div>`:"";
-  const e3=AG.eventos.slice(0,3);
-  ev.innerHTML=e3.length?`<div class="blk"><h2 class="sec">Próximos eventos</h2><div class="evl">${e3.map(evHTML).join("")}</div><p style="margin:12px 0 0"><a href="#agenda"><b>Ver toda la agenda →</b></a></p></div>`:"";
+  clearInterval(HROT);
+  const SL=3,fx=AG.eventos.filter(e=>e.p===1).slice(0,SL),pool=AG.eventos.filter(e=>e.p!==1).sort((a,b)=>(a.p||2)-(b.p||2)||(a.f<b.f?-1:1)),n=SL-fx.length;
+  if(!fx.length&&!pool.length){ev.innerHTML="";return}
+  const win=i=>pool.length<=n?pool:Array.from({length:n},(_,k)=>pool[(i+k)%pool.length]);
+  ev.innerHTML=`<div class="blk"><h2 class="sec">Próximos eventos</h2><div class="evl">${fx.map(evHTML).join("")}${n>0?`<div class="evl rot" id="hrot">${win(0).map(evHTML).join("")}</div>`:""}</div><p style="margin:12px 0 0"><a href="#agenda"><b>Ver toda la agenda →</b></a></p></div>`;
+  if(pool.length>n&&n>0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    let i=0,pause=false;const box=$("#hrot");
+    ["mouseenter","focusin","touchstart"].forEach(t=>box.addEventListener(t,()=>pause=true,{passive:true}));
+    ["mouseleave","focusout"].forEach(t=>box.addEventListener(t,()=>pause=false));
+    HROT=setInterval(()=>{const el=$("#hrot");if(!el){clearInterval(HROT);return}if(pause||document.hidden)return;
+      el.classList.add("out");setTimeout(()=>{i=(i+1)%pool.length;el.innerHTML=win(i).map(evHTML).join("");el.classList.remove("out")},250)},7000);
+  }
 }
 const carNames=m=>{const n=[...new Set(m.uso.map(u=>CAR[u.car].corto))];return n.slice(0,2).join(" · ")+(n.length>2?" +"+(n.length-2):"")};
 function quick(q){

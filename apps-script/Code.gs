@@ -170,7 +170,8 @@ function crearAgenda() {
   p.setProperty('AGENDA_ID', ss.getId());
   const si = SpreadsheetApp.newDataValidation().requireValueInList(['Sí', 'No'], true).build();
   const ev = ss.getSheets()[0]; ev.setName('Eventos');
-  ev.appendRow(['Título', 'Fecha', 'Hora', 'Lugar', 'Link', '¿Mostrar?', 'Mostrar desde']);
+  ev.appendRow(['Título', 'Fecha', 'Hora', 'Lugar', 'Link', '¿Mostrar?', 'Mostrar desde', 'Fecha fin', 'Prioridad']);
+  ev.getRange('I2:I500').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Alta', 'Normal', 'Baja'], true).build());
   ev.getRange('C2:C500').setNumberFormat('@');
   ev.getRange('B2:B500').setNumberFormat('dd/MM/yyyy').setDataValidation(SpreadsheetApp.newDataValidation().requireDate().build());
   ev.getRange('G2:G500').setNumberFormat('dd/MM/yyyy');
@@ -202,10 +203,14 @@ function agenda_() {
   const url = function (v) { v = String(v || '').trim(); return /^https:\/\//i.test(v) ? v : ''; };
   const t = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
   const evs = ss.getSheetByName('Eventos');
+  const prio = function (v) { v = String(v || '').trim().toLowerCase(); return v === 'alta' ? 1 : v === 'baja' ? 3 : 2; };
   if (evs) evs.getDataRange().getValues().slice(1).forEach(function (r) {
-    const f = d(r[1]), desde = d(r[6]);
-    if (!r[0] || !f || !si(r[5]) || f < hoy || (desde && desde > hoy)) return;
-    out.eventos.push({ t: t(r[0], 140), f: f, h: t(r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'HH:mm') : r[2], 8), l: t(r[3], 120), u: url(r[4]) });
+    const f = d(r[1]), desde = d(r[6]), ff = d(r[7]), p = prio(r[8]);
+    if (!r[0] || !f || !si(r[5]) || (ff || f) < hoy || (desde && desde > hoy)) return;
+    const ev = { t: t(r[0], 140), f: f, h: t(r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'HH:mm') : r[2], 8), l: t(r[3], 120), u: url(r[4]) };
+    if (ff && ff > f) ev.ff = ff;
+    if (p !== 2) ev.p = p;
+    out.eventos.push(ev);
   });
   out.eventos.sort(function (a, b) { return (a.f + a.h) < (b.f + b.h) ? -1 : 1; });
   const nvs = ss.getSheetByName('Novedades');
