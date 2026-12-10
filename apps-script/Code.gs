@@ -268,3 +268,26 @@ function importarRecursos() {
     Logger.log('Listo: ' + a.length + ' archivos importados.');
   }
 }
+
+/* Saca el material de la subcarpeta 'Comunidad FAMAF-resources' y lo deja directo en la carpeta de cada tipo; borra los LEEME. Se puede correr de nuevo sin problema. */
+function ordenarComunidad() {
+  const root = DriveApp.getFolderById(ROOT_FOLDER);
+  let movidos = 0, leeme = 0, carpetas = 0;
+  const ms = root.getFolders();
+  while (ms.hasNext()) {
+    const ts = ms.next().getFolders();
+    while (ts.hasNext()) {
+      const t = ts.next(), cs = t.getFoldersByName('Comunidad FAMAF-resources');
+      while (cs.hasNext()) {
+        const c = cs.next(), fi = c.getFilesByName('LEEME - Créditos.txt');
+        while (fi.hasNext()) { fi.next().setTrashed(true); leeme++; }
+        const subs = c.getFolders();
+        while (subs.hasNext()) { subs.next().moveTo(t); movidos++; }
+        const fs = c.getFiles();
+        while (fs.hasNext()) { fs.next().moveTo(t); movidos++; }
+        c.setTrashed(true); carpetas++;
+      }
+    }
+  }
+  Logger.log('Listo: ' + movidos + ' elementos movidos, ' + leeme + ' LEEME a la papelera, ' + carpetas + ' carpetas Comunidad quitadas.');
+}

@@ -248,7 +248,7 @@ function viewAcerca(){
   <section><h2>Qué es la Apunteca</h2><p>Un lugar para que los apuntes de FaMAF no se pierdan en chats y pendrives. Cada materia tiene su carpeta con resúmenes, parciales y finales, prácticos y libros.</p></section>
   <section><h2>Cómo sumar material</h2><p>Entrá a <a href="#subir">Subir un apunte</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p></section>
   <section><h2>Si estás en el ingreso</h2><p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>. En el <a href="#apunteca/FAM-001">Curso de Nivelación</a> tenés material para arrancar.</p></section>
-  <section><h2>Material de la comunidad</h2><p>Parte del material viene de <a href="https://github.com/FAMAF-resources" target="_blank" rel="noopener">FAMAF-resources</a>, un proyecto de estudiantes de FaMAF publicado con licencia MIT. Lo copiamos con su crédito en la carpeta “Comunidad FAMAF-resources” de cada materia.</p></section>
+  <section><h2>Material de la comunidad</h2><p>Parte del material viene de <a href="https://github.com/FAMAF-resources" target="_blank" rel="noopener">FAMAF-resources</a>, un proyecto de estudiantes de FaMAF publicado con licencia MIT. Lo copiamos y lo ordenamos por materia y tipo; el mérito es de sus autores.</p></section>
   <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></section>
   </div>
   <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261"></div><h2>Encontranos</h2>
