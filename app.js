@@ -126,7 +126,8 @@ function viewApunteca(){
   <div class="filters">
     <div class="frow"><label for="fcar">Carrera</label><select id="fcar" class="grow"><option value="">Todas las carreras</option>${carOptions(F.car)}</select><select id="fplan" aria-label="Plan"></select></div>
     <div class="frow"><label>Año</label><div class="chips" id="fa"></div></div>
-    <div class="frow"><label>Cuatrimestre</label><div class="chips" id="fcu"></div><button class="chip" id="ffav" aria-pressed="${F.fav}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Guardadas</span></button></div>
+    <div class="frow"><label>Cuatrimestre</label><div class="chips" id="fcu"></div></div>
+    <div class="frow"><label>Tus materias</label><button class="chip" id="ffav" aria-pressed="${F.fav}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Guardadas</span><span class="cnt" id="ffavn"></span></button></div>
   </div>
   <div class="status"><span id="count" aria-live="polite"></span><button class="linkbtn" id="clear">Limpiar filtros</button></div>
   <div class="grid" id="list"></div>`;
@@ -139,10 +140,10 @@ function viewApunteca(){
     planSel();
     chipSet($("#fa"),[[0,"Nivelación"],[1,"1°"],[2,"2°"],[3,"3°"],[4,"4°"],[5,"5°"],["opt","Optativas"]],"a");
     chipSet($("#fcu"),[["1C","1C"],["2C","2C"],["A","Anual"]],"cu");
-    $("#ffav").setAttribute("aria-pressed",F.fav);
+    $("#ffav").setAttribute("aria-pressed",F.fav);$("#ffavn").textContent=favs.size;
     const r=results();
     $("#count").textContent=r.length+(r.length===1?" materia":" materias");
-    $("#list").innerHTML=r.length?r.map(cardHTML).join(""):`<div class="empty" style="grid-column:1/-1"><b>No encontramos esa materia.</b><p class="lead" style="margin:6px auto 12px">Probá con menos palabras, sacá algún filtro, o buscá por sigla (por ejemplo “ayed”).</p><button class="btn ghost" id="clear2">Limpiar filtros</button></div>`;
+    $("#list").innerHTML=r.length?r.map(cardHTML).join(""):F.fav&&!favs.size?`<div class="empty" style="grid-column:1/-1"><b>Todavía no guardaste materias.</b><p class="lead" style="margin:6px auto 0">Tocá la estrella de una materia y la vas a tener siempre a mano acá y en el inicio.</p></div>`:`<div class="empty" style="grid-column:1/-1"><b>No encontramos esa materia.</b><p class="lead" style="margin:6px auto 12px">Probá con menos palabras, sacá algún filtro, o buscá por sigla (por ejemplo “ayed”).</p><button class="btn ghost" id="clear2">Limpiar filtros</button></div>`;
     const c2=$("#clear2");if(c2)c2.onclick=clear;
   }
   const clear=()=>{Object.assign(F,{q:"",car:"",plan:"",a:"",cu:"",fav:false});viewApunteca()};
@@ -151,7 +152,7 @@ function viewApunteca(){
   $("#fplan").onchange=e=>{F.plan=e.target.value;sync()};
   $("#ffav").onclick=()=>{F.fav=!F.fav;sync()};
   $("#clear").onclick=clear;
-  $("#list").addEventListener("click",e=>{const b=e.target.closest("[data-fav]");if(!b)return;e.preventDefault();e.stopPropagation();const c=b.dataset.fav;favs.has(c)?favs.delete(c):favs.add(c);store.set("favs",[...favs]);if(F.fav)sync();else{b.setAttribute("aria-pressed",favs.has(c))}});
+  $("#list").addEventListener("click",e=>{const b=e.target.closest("[data-fav]");if(!b)return;e.preventDefault();e.stopPropagation();const c=b.dataset.fav;favs.has(c)?favs.delete(c):favs.add(c);store.set("favs",[...favs]);if(F.fav)sync();else{b.setAttribute("aria-pressed",favs.has(c));$("#ffavn").textContent=favs.size}});
   sync();
 }
 function folderHref(code,tipo){const id=CFG.FOLDERS[code+":"+tipo]||CFG.FOLDERS[code];return id?"https://drive.google.com/drive/folders/"+encodeURIComponent(id):null}
@@ -372,7 +373,7 @@ function viewHome(){
     <form class="hsearch" id="hform" role="search">${ic(P.search)}<input id="hq" type="search" autocomplete="off" placeholder="Buscá tu materia o su sigla" aria-label="Buscar materia"><div class="hres" id="hres" hidden></div></form>
     <div class="hero-cta"><a class="btn cta lg" href="#subir">${ic(P.upload,' width="20" height="20"')}<span>Subir un apunte</span></a><a class="btn ghostw lg" href="#apunteca">Ver todas las materias</a></div>
   </div></section>
-  <div class="wrap hbody"><div id="hnov"></div>
+  <div class="wrap hbody"><div id="hfav"></div><div id="hnov"></div>
     ${nv?`<div class="blk"><h2 class="sec">Para empezar</h2><a class="feat big" href="#apunteca/${nv.c}"><span class="ico">${ic(P.cap)}</span><div><span class="kick">Ingreso 2027</span><b>${esc(nv.n)}</b><small>Apuntes y parciales para todas las carreras de FaMAF</small></div>${ic(P.next,' class="go"')}</a></div>`:""}
     <div class="blk"><h2 class="sec">Explorá</h2><nav class="rows" aria-label="Secciones">
       ${row("#apunteca","book","Apuntes","Resúmenes, parciales y libros por materia")}
@@ -391,7 +392,15 @@ function viewHome(){
   const hq=$("#hq"),hr=$("#hres");
   hq.oninput=()=>{const q=hq.value.trim(),r=quick(q);hr.hidden=!q;hr.innerHTML=r.length?r.map(({m})=>`<a href="#apunteca/${m.c}"><span class="code">${m.c}</span><b>${esc(m.n)}</b><small>${esc(carNames(m))}</small></a>`).join(""):`<a href="#apunteca" style="pointer-events:none;color:var(--muted)">No encontramos esa materia</a>`};
   $("#hform").onsubmit=e=>{e.preventDefault();Object.assign(F,{q:hq.value.trim(),car:"",plan:"",a:"",cu:"",fav:false});navigate("/apunteca/")};
+  fillFavs();
   fillHome();
+}
+function fillFavs(){
+  const el=$("#hfav");if(!el)return;
+  const ms=[...favs].map(c=>MAT[c]).filter(Boolean);
+  if(!ms.length){el.innerHTML="";return}
+  el.innerHTML=`<div class="blk"><h2 class="sec">Tus materias guardadas</h2><div class="favl">${ms.slice(0,8).map(m=>`<a class="favi" href="#apunteca/${m.c}"><span class="code">${m.c}</span><b>${esc(m.n)}</b></a>`).join("")}</div><p style="margin:12px 0 0"><a href="#apunteca" id="hfavall"><b>${ms.length>8?`Ver las ${ms.length} guardadas`:"Ver en Apuntes"} →</b></a></p></div>`;
+  $("#hfavall").onclick=e=>{e.preventDefault();Object.assign(F,{q:"",car:"",plan:"",a:"",cu:"",fav:true});navigate("/apunteca/")};
 }
 addEventListener("click",e=>{const r=$("#hres");if(r&&!e.target.closest("#hform"))r.hidden=true});
 const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,sumate:viewSumate,acerca:viewAcerca};
