@@ -17,7 +17,7 @@ Web estática para GitHub Pages (un solo `index.html`, sin servidor ni base de d
 
 ## Cuidados
 - El repo es público: nada de contraseñas, tokens ni mails. Los mails de quienes suben quedan solo en la planilla privada.
-- Planes relevados de famaf.unc.edu.ar (dic 2026). Pendiente: materias del Plan 2013 de Astronomía y correlatividades del Plan 2026 de Computación y Analista (el plan dice que se aprueban en un acto aparte; no publicadas al 14/12/2026).
+- Planes relevados de famaf.unc.edu.ar (dic 2026). Pendiente: materias del Plan 2013 de Astronomía y correlatividades del Plan 2023 de Computación y Analista (aprobado, de futura implementación; las correlatividades se aprueban en un acto aparte).
 
 ## Agenda y novedades
 En Apps Script correr `crearAgenda()` una vez (crea la planilla "Agenda y novedades FaMAF"). Cargar eventos en la pestaña Eventos y avisos en Novedades; la web los muestra sola (demora hasta 5 min). Después de pegar el código nuevo: Implementar > Gestionar implementaciones > Nueva versión.

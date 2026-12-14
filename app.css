@@ -117,6 +117,7 @@ ul.uses{gap:12px}ul.uses li{display:flex;gap:6px;flex-wrap:wrap;align-items:cent
 .cuat{font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 4px}
 .sub{display:block;padding:8px 10px;border-radius:9px;background:var(--surface2);text-decoration:none;color:inherit;margin-bottom:5px;font-size:14.5px}
 a.sub:hover{background:var(--brand-soft)}
+.crl{display:block;margin-top:4px;font-size:12.5px;line-height:1.4;color:var(--muted)}.crl span{display:block}.crl b{font-weight:600;color:var(--ink)}.years.nocr .crl{display:none}.uses .crl{flex-basis:100%;margin-top:2px}
 .sub.block{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
 form .f{margin-bottom:14px}
 form label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
