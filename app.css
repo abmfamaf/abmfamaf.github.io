@@ -175,6 +175,15 @@ select,.search input,form input[type=email],form input[type=file],form input[typ
 .hbody{padding-top:6px;padding-bottom:12px}@media(max-width:560px){.hero-cta .btn,.org .acts .btn{flex:1 1 100%;justify-content:center}}
 .blk{margin-top:44px}
 h2.sec{font-size:22px;line-height:1.2;letter-spacing:-.01em;color:var(--ink);margin:0 0 14px;font-weight:800}
+.reserva{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 24px;margin-top:22px;padding:20px 22px;border-radius:20px;background:rgba(11,27,63,.42);border:1.5px solid rgba(255,255,255,.35);color:#fff;text-decoration:none;max-width:760px;backdrop-filter:blur(2px);position:relative;z-index:1;transition:background-color .18s cubic-bezier(.22,1,.36,1),transform .18s cubic-bezier(.22,1,.36,1)}
+.reserva:hover{background:rgba(11,27,63,.55)}.reserva:active{transform:scale(.98)}
+.reserva .rk{grid-column:1;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#DCE5FA}
+.reserva .rt{grid-column:1;font-family:"Reforma","DM Sans",system-ui,sans-serif;font-weight:800;font-size:clamp(21px,2.6vw,28px);line-height:1.15}
+.reserva .rp{grid-column:1;font-weight:700;color:#DCE5FA}
+.reserva .btn.xl{grid-column:2;grid-row:1/4;height:64px;padding:0 28px;font-size:19px;border-radius:999px;background:#fff;color:#1A409E;box-shadow:0 8px 24px rgba(5,15,45,.28);gap:10px}
+.reserva:hover .btn.xl{background:#EEF2FC}
+@media(max-width:640px){.reserva{grid-template-columns:1fr}.reserva .btn.xl{grid-column:1;grid-row:auto;margin-top:12px;justify-content:center;width:100%}}
+.resbtn{margin-top:12px;width:100%;justify-content:center}
 .feat{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:var(--radius);background:var(--surface);border:2px solid var(--brand);text-decoration:none;color:inherit;box-shadow:var(--shadow)}
 .feat:hover{background:var(--brand-soft)}
 .feat .ico{flex:none;width:52px;height:52px;border-radius:14px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center}

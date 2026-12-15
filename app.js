@@ -320,6 +320,7 @@ function cotizar(p,faz,k,anillar){
   const t=FOTO.tramos.find(x=>x[0]==null||h<=x[0]);costo+=t[1];
   return {carillas:c,hojas:h,tomos,espirales:esp,costo,precio:Math.round(costo*t[2]/FOTO.redondeo)*FOTO.redondeo};
 }
+const RES=FOTO.predefinidos.find(x=>x.id==="ingreso-2027");
 let PDFJS=null;
 async function contarPaginas(f){
   try{
@@ -390,6 +391,7 @@ function viewImprimir(){
     if(f.size>30*1024*1024){h.textContent="Pesa más de 30 MB: subilo a Drive y pegá el link abajo.";return}
     h.textContent="Contando páginas…";const n=await contarPaginas(f);
     if(n){$("#ppag").value=n;h.textContent=`${f.name}: ${n} páginas.`}else h.textContent="No pudimos contar las páginas: escribí la cantidad abajo.";paint()};
+  const qp=new URLSearchParams(location.search).get("p"),qi=qp&&document.querySelector(`input[name=prod][value="${CSS.escape(qp)}"]`);if(qi)qi.checked=true;
   paint();
   $("#pform").onsubmit=async e=>{
     e.preventDefault();if(sending)return;
@@ -507,9 +509,10 @@ function viewHome(){
     <p>${Object.keys(MAT).length} materias de ${DATA.carreras.length} carreras, con carpetas de resúmenes, parciales, prácticos y libros que comparten los estudiantes.</p>
     <form class="hsearch" id="hform" role="search">${ic(P.search)}<input id="hq" type="search" autocomplete="off" placeholder="Buscá tu materia o su sigla" aria-label="Buscar materia"><div class="hres" id="hres" hidden></div></form>
     <div class="hero-cta"><a class="btn cta lg" href="#subir">${ic(P.upload,' width="20" height="20"')}<span>Subir un apunte</span></a><a class="btn ghostw lg" href="#apunteca">Ver todas las materias</a></div>
+    ${RES?`<a class="reserva" href="/imprimir/?p=${RES.id}"><span class="rk">Ingreso 2027</span><span class="rt">Reservá tu apunte del Curso de Nivelación</span><span class="rp">${pesos(RES.precio)}${RES.al_costo?" · al costo":""}</span><span class="btn xl">${ic(P.print,' width="22" height="22"')}<span>Reservar mi apunte</span></span></a>`:""}
   </div></section>
   <div class="wrap hbody"><div id="hfav"></div><div id="hnov"></div>
-    ${nv?`<div class="blk"><h2 class="sec">Para empezar</h2><a class="feat big" href="#apunteca/${nv.c}"><span class="ico">${ic(P.cap)}</span><div><span class="kick">Ingreso 2027</span><b>${esc(nv.n)}</b><small>Apuntes y parciales para todas las carreras de FAMAF</small></div>${ic(P.next,' class="go"')}</a></div>`:""}
+    ${nv?`<div class="blk"><h2 class="sec">Para empezar</h2><a class="feat big" href="#apunteca/${nv.c}"><span class="ico">${ic(P.cap)}</span><div><span class="kick">Ingreso 2027</span><b>${esc(nv.n)}</b><small>Apuntes y parciales para todas las carreras de FAMAF</small></div>${ic(P.next,' class="go"')}</a>${RES?`<a class="btn lg resbtn" href="/imprimir/?p=${RES.id}">${ic(P.print,' width="20" height="20"')}<span>Reservar el apunte · ${pesos(RES.precio)}</span></a>`:""}</div>`:""}
     <div class="blk"><h2 class="sec">Explorá</h2><nav class="rows" aria-label="Secciones">
       ${row("#apunteca","book","Apuntes","Resúmenes, parciales y libros por materia")}
       ${row("#planes","layers","Planes de estudio","Materias de cada carrera, por año y cuatrimestre")}
@@ -522,7 +525,7 @@ function viewHome(){
   <section class="org"><div class="wrap"><div class="orgbox manto"><img class="geo" src="/img/geo-lissajous.svg" alt="" width="440" height="440" loading="lazy">
     <div class="orgtxt"><h2>Hecha por estudiantes, desde la Agrupación Bialet Massé</h2>
     <p>Armamos la Apunteca para que el material de cada materia deje de perderse en chats y pendrives, y esté a mano de todos en FAMAF.</p>
-    <div class="acts"><a class="btn cta lg" href="${SUMATE}"><span>Sumate a la agrupación</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
+    <div class="acts"><a class="btn cta lg" href="${SUMATE}"><span>Sumate a la agrupación</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="#imprimir">Fotocopiadora</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
     <img class="olog" src="${LOGOS.famaf}" alt="ABM FAMAF" width="737" height="261" loading="lazy">
   </div></div></section>`;
   const hq=$("#hq"),hr=$("#hres");
