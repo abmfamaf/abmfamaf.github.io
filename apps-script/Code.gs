@@ -409,6 +409,6 @@ function pedidoEstado_(e) {
   MailApp.sendEmail(mail, 'Tu pedido ' + numero + ' está listo para retirar · ABM FAMAF',
     'Hola, ' + nombre.split(' ')[0] + ':\n\nTu pedido de fotocopias ' + numero + ' (' + producto + ') ya está listo para retirar.' +
     (total ? '\nTotal: $' + Math.round(total).toLocaleString('es-AR') : '') + '\n\nPara coordinar el día y el lugar de retiro, respondé este mail.' +
-    '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
+    '\n\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
   sh.getRange(row, 21).setValue(new Date());
 }
