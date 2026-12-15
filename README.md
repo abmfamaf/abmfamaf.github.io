@@ -65,6 +65,12 @@ Web estática para GitHub Pages (un solo `index.html`, sin servidor ni base de d
 - Página `/imprimir/`. Los precios salen de `data/fotocopias.json`: insumos, espirales, tramos de mano de obra con su multiplicador, redondeo, el Apunte del Ingreso 2027 a precio fijo, alias de pago y retiro. Si cambia un precio, se edita ese archivo y listo: la web y el Apps Script lo toman solos (el script lo guarda 10 min en caché).
 - Fórmula (ecuación de Schulz): carillas = ⌈páginas ÷ páginas por carilla⌉; hojas = carillas (simple faz) o ⌈carillas ÷ 2⌉ (doble faz); costo = carillas × copia + hojas × hoja + espiral y 2 tapas por tomo (si va anillado; máximo 500 hojas por tomo) + mano de obra del tramo; precio = costo × multiplicador del tramo, redondeado a $100.
 - Los pedidos llegan a la pestaña "Pedidos" de la planilla privada (columna Estado: entra como "Pedido iniciado" si pagó por transferencia con comprobante o "Presupuesto solicitado" si paga en efectivo; después En producción → Listo para retirar → Entregado, o Cancelado. Al pasar a "Listo para retirar" se le avisa por mail a quien encargó) y los archivos a la carpeta "Pedidos fotocopias" de Drive, en subcarpetas por mes y día (2026-12 / 2026-12-15). Llega un mail de aviso y quien pide recibe la confirmación con el total y los datos de pago.
+- Protección y cupos (Apps Script):
+  - **Mails:** una cuenta común de Gmail manda hasta 100 mails por día desde el script. Si no queda cupo, el pedido entra igual (la web muestra el número), el aviso de "Listo para retirar" queda "Pendiente" con un link "Avisar por WhatsApp" en la planilla y se reintenta solo cada hora.
+  - **Resumen para ABM:** en vez de un mail por pedido, llega un resumen por hora (función `tareasHorarias`, activador instalado una vez con `instalarTareas`).
+  - **Archivos:** hasta 2 GB por día entre todos los pedidos. Si se pasa, la web pide un link de Drive en vez del archivo.
+  - **Alarma:** 30 pedidos o más en 10 minutos manda un único mail de alerta (como mucho uno por hora). No bloquea nada.
+  - **Limpieza:** los pedidos marcados "Cancelado" mandan su carpeta a la papelera de Drive a las 24 h (se recupera desde ahí durante 30 días).
 
 ### Agenda y novedades
 En Apps Script correr `crearAgenda()` una vez (crea la planilla "Agenda y novedades FAMAF"). Cargar eventos en la pestaña Eventos y avisos en Novedades; la web los muestra sola (demora hasta 5 min). Después de pegar el código nuevo: Implementar > Gestionar implementaciones > Nueva versión.

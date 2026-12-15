@@ -487,8 +487,8 @@ function viewImprimir(){
       const res=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});const j=await res.json();
       if(!j.ok)throw new Error(j.error||"Error");
       gc("pedido-enviado/"+prod(),"Pedido de fotocopias",1);
-      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>. Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p><p class="note">Si no ves el mail en unos minutos, revisá <b>Spam</b> o <b>Promociones</b> y marcalo como «No es spam»: así te llega bien el aviso de que tu pedido está listo.</p>
-        <p>${payload.pago==="Transferencia"?"Recibimos tu comprobante y el pedido ya está iniciado.":"Te escribimos para coordinar el pago en efectivo."} Te avisamos por mail cuando esté listo para retirar.</p>
+      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>.${j.mail===false?` Hoy hay mucha demanda y no pudimos mandarte el mail con el detalle: <b>guardá el número de pedido</b>. Te avisamos por mail o WhatsApp cuando esté listo.</p>`:` Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p><p class="note">Si no ves el mail en unos minutos, revisá <b>Spam</b> o <b>Promociones</b> y marcalo como «No es spam»: así te llega bien el aviso de que tu pedido está listo.</p>`}
+        <p>${payload.pago==="Transferencia"?"Recibimos tu comprobante y el pedido ya está iniciado.":"Te escribimos para coordinar el pago en efectivo."} ${j.mail===false?"":"Te avisamos por mail cuando esté listo para retirar."}</p>
         <a class="btn ghost" href="#imprimir">Hacer otro pedido</a></div>`;
     }catch(err){say(/archivo|páginas|link|mail|nombre|whatsapp|comprobante/i.test(err.message)?err.message:"No pudimos enviar el pedido. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
     sending=false;const b=$("#pbtn");if(b)b.disabled=!CFG.APU_URL;

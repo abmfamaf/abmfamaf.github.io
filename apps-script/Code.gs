@@ -30,7 +30,11 @@ function mailCliente_(to, asunto, texto) {
   const html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:560px">' +
     esc(texto).split('\n\n').map(function (p) { return '<p style="margin:0 0 14px">' + p.replace(/\n/g, '<br>') + '</p>'; }).join('') +
     '<p style="margin:18px 0 0;font-size:12px;color:#666">Recibís este mail porque hiciste un pedido en abmfamaf.github.io. Si te llegó a Spam, marcalo como «No es spam» o agregá ' + esc(aviso_()) + ' a tus contactos.</p></div>';
-  MailApp.sendEmail({ to: to, subject: asunto, body: texto, htmlBody: html, name: 'ABM FAMAF', replyTo: aviso_() });
+  try {
+    if (MailApp.getRemainingDailyQuota() < 1) return false;     // sin cupo de mails hoy: el pedido sigue igual
+    MailApp.sendEmail({ to: to, subject: asunto, body: texto, htmlBody: html, name: 'ABM FAMAF', replyTo: aviso_() });
+    return true;
+  } catch (x) { return false; }
 }
 function clean_(v, max) {           // evita inyección de fórmulas y limita largo
   v = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 200);
@@ -318,7 +322,7 @@ const FOTO_JSON = 'https://abmfamaf.github.io/data/fotocopias.json';
 const MAX_PDF = 30 * 1024 * 1024, MAX_COMP = 5 * 1024 * 1024;
 const ESTADOS_PEDIDO = ['Presupuesto solicitado', 'Pedido iniciado', 'En producción', 'Listo para retirar', 'Entregado', 'Cancelado'];
 const COLS_PEDIDO = ['Fecha', 'N.º', 'Estado', 'Nombre', 'Mail', 'WhatsApp', 'Producto', 'Páginas', 'Páginas detectadas', 'Impresión',
-  'Por carilla', 'Terminación', 'Hojas', 'Ejemplares', 'Precio unitario', 'Total', 'Pago', 'Comprobante', 'Archivo', 'Carpeta', 'Aviso de retiro', 'Portada aparte', 'Archivo para imprimir'];
+  'Por carilla', 'Terminación', 'Hojas', 'Ejemplares', 'Precio unitario', 'Total', 'Pago', 'Comprobante', 'Archivo', 'Carpeta', 'Aviso de retiro', 'Portada aparte', 'Archivo para imprimir', 'Avisar por WhatsApp', 'Cancelado el'];
 
 function foto_() {
   const c = CacheService.getScriptCache(), k = 'foto_json';
@@ -374,6 +378,8 @@ function pedido_(d) {
     if (!d.archivo && !/^https:\/\/(drive|docs)\.google\.com\//.test(String(d.link || ''))) return json_({ ok: false, error: 'Subí el PDF o pegá un link de Drive.' });
   }
   const total = unit * n;
+  const peso = Math.round((((d.archivo && d.archivo.data) || '').length + ((d.impuesto && d.impuesto.data) || '').length) * 3 / 4);
+  if (peso && !cupoArchivos_(peso)) return json_({ ok: false, error: 'Hoy ya se subieron muchos archivos. Pegá el link de Drive de tu PDF (compartido como "Cualquier persona con el enlace") en vez de subir el archivo.' });
   const sh = pedidosSheet_();
   const numero = 'F-' + Utilities.formatDate(new Date(), 'America/Argentina/Cordoba', 'yyMMdd') + '-' + (sh.getLastRow());
   const tz = 'America/Argentina/Cordoba', ahora = new Date();          // Pedidos fotocopias / 2026-12 / 2026-12-15 / F-… · Nombre
@@ -390,6 +396,7 @@ function pedido_(d) {
     archivo = clean_(d.link, 300);
     try {
       const f = archivoPublico_(idDrive_(d.link));
+      if (f.getSize() > MAX_PDF || !cupoArchivos_(f.getSize())) throw new Error('sin copia');   // queda solo el link
       const b = f.getMimeType() === 'application/pdf' ? f.getBlob() : f.getAs('application/pdf');
       detectadas = contarPaginasPdf_(b); archivo = dest.createFile(b.setName(f.getName().replace(/\.pdf$/i, '') + '.pdf')).getUrl();
     } catch (x) {}
@@ -408,35 +415,110 @@ function pedido_(d) {
   sh.appendRow([new Date(), numero, pago === 'Transferencia' ? 'Pedido iniciado' : 'Presupuesto solicitado', nombre, mail, wa, producto, pags, detectadas, faz, pk, term, hojas, n, unit, total, pago, comp, archivo, dest.getUrl(), '', pags ? (port ? 'Sí' : 'No') : '', impreso || (pags && pk === 1 && !port ? 'Igual al original' : '')]);
   const $ = function (v) { return '$' + Math.round(v).toLocaleString('es-AR'); };
   const det = producto + (pags ? ' · ' + pags + ' páginas · ' + faz + (pk > 1 ? ' · ' + pk + ' por carilla' : '') + (port ? ' · portada aparte' : '') + ' · ' + term : '') + ' · ' + n + ' ejemplar' + (n > 1 ? 'es' : '');
-  MailApp.sendEmail(aviso_(), 'Fotocopias: pedido ' + numero + ' (' + $(total) + ')',
-    'Nuevo pedido de fotocopias.\n\nN.º: ' + numero + '\nNombre: ' + nombre + '\nMail: ' + mail + '\nWhatsApp: ' + (wa || '-') +
-    '\nDetalle: ' + det + '\nTotal: ' + $(total) + (d.precio_web && d.precio_web !== total ? ' (la web mostró ' + $(d.precio_web) + ')' : '') +
-    '\nPago: ' + pago + (comp ? ' (con comprobante)' : ' (sin comprobante)') +
-    (pags && (pk > 1 || port) ? (impreso ? '\nArchivo para imprimir: armado por la web.' : '\nOJO: no llegó el archivo armado; hay que armarlo a mano.') : '') +
-    (detectadas && pags && detectadas !== pags ? '\nOJO: el PDF parece tener ' + detectadas + ' páginas y declararon ' + pags + '.' : '') +
-    '\n\nArchivos: ' + dest.getUrl() + '\nPlanilla: ' + ss_().getUrl(), { replyTo: mail });
+  alarma_();                                          // a ABM le llega un resumen por hora (tareasHorarias), no un mail por pedido
   const pagoTxt = pago === 'Transferencia'
     ? 'Recibimos tu comprobante: tu pedido ya está iniciado y te avisamos por mail cuando esté listo para retirar.'
     : 'Te vamos a escribir para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado y te avisamos por mail cuando esté listo para retirar.';
-  mailCliente_(mail, 'Tu pedido de fotocopias ' + numero + ' · ABM FAMAF',
+  const enviado = mailCliente_(mail, 'Tu pedido de fotocopias ' + numero + ' · ABM FAMAF',
     'Hola, ' + nombre.split(' ')[0] + ':\n\nRecibimos tu pedido de fotocopias.\n\nN.º de pedido: ' + numero + '\nDetalle: ' + det + '\nTotal: ' + $(total) +
     '\n\n' + pagoTxt + '\n\nRetiro: ' + F.retiro + '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF');
-  return json_({ ok: true, numero: numero, total: total });
+  return json_({ ok: true, numero: numero, total: total, mail: enviado });
 }
 
-// Al poner un pedido en 'Listo para retirar' se avisa por mail a quien lo encargó (una sola vez: queda la fecha en 'Aviso de retiro').
+// Estado de un pedido. 'Listo para retirar': avisa por mail una sola vez (fecha en 'Aviso de retiro'); si no hay cupo de mails,
+// queda 'Pendiente', aparece un link para avisar por WhatsApp y se reintenta solo cada hora. 'Cancelado': se anota la fecha y,
+// pasadas 24 h, la carpeta del pedido va a la papelera de Drive (se recupera desde ahí durante 30 días).
 function pedidoEstado_(e) {
   if (e.range.getColumn() !== 3 || e.range.getRow() < 2 || e.range.getNumRows() > 1) return;
-  if (e.range.getValue() !== 'Listo para retirar') return;
-  const sh = e.range.getSheet(), row = e.range.getRow();
+  const sh = e.range.getSheet(), row = e.range.getRow(), v = e.range.getValue();
+  sh.getRange(row, 25).setValue(v === 'Cancelado' ? new Date() : '');
+  if (v !== 'Listo para retirar') return;
+  const avisado = sh.getRange(row, 21).getValue();
+  if (avisado && String(avisado).indexOf('Pendiente') !== 0) return;
+  avisoListo_(sh, row);
+}
+function avisoListo_(sh, row) {
   const r = sh.getRange(row, 1, 1, COLS_PEDIDO.length).getValues()[0];
-  const numero = r[1], nombre = String(r[3]), mail = String(r[4]), producto = r[6], total = r[15], avisado = r[20];
-  if (avisado || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return;
-  mailCliente_(mail, 'Tu pedido ' + numero + ' está listo para retirar · ABM FAMAF',
-    'Hola, ' + nombre.split(' ')[0] + ':\n\nTu pedido de fotocopias ' + numero + ' (' + producto + ') ya está listo para retirar.' +
+  const numero = r[1], nombre = String(r[3]), mail = String(r[4]), wa = String(r[5]), producto = r[6], total = r[15];
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return;
+  const txt = 'Hola, ' + nombre.split(' ')[0] + ':\n\nTu pedido de fotocopias ' + numero + ' (' + producto + ') ya está listo para retirar.' +
     (total ? '\nTotal: $' + Math.round(total).toLocaleString('es-AR') : '') + '\n\nPara coordinar el día y el lugar de retiro, respondé este mail.' +
-    '\n\nAgrupación Bialet Massé (ABM) · FAMAF');
-  sh.getRange(row, 21).setValue(new Date());
+    '\n\nAgrupación Bialet Massé (ABM) · FAMAF';
+  if (mailCliente_(mail, 'Tu pedido ' + numero + ' está listo para retirar · ABM FAMAF', txt)) {
+    sh.getRange(row, 21).setValue(new Date()); sh.getRange(row, 24).setValue(''); return;
+  }
+  sh.getRange(row, 21).setValue('Pendiente: sin cupo de mails');
+  const corto = 'Hola, ' + nombre.split(' ')[0] + '. Te escribimos de ABM FAMAF: tu pedido de fotocopias ' + numero + ' ya está listo para retirar. ¿Cuándo te queda cómodo pasar?';
+  const link = waLink_(wa, corto);
+  if (link) sh.getRange(row, 24).setFormula('=HYPERLINK("' + link + '","Avisar por WhatsApp")');
+}
+function waLink_(wa, texto) {                       // número argentino a formato wa.me (549 + área + número, sin 0 ni 15)
+  let d = String(wa).replace(/\D/g, '').replace(/^0+/, '');
+  if (d.indexOf('54') === 0) d = d.slice(2).replace(/^9/, '');
+  if (d.length === 12) { for (const a of [3, 2, 4]) if (d.substr(a, 2) === '15') { d = d.slice(0, a) + d.slice(a + 2); break; } }
+  if (d.length !== 10) return '';
+  return 'https://wa.me/549' + d + '?text=' + encodeURIComponent(texto);
+}
+
+// Cupo de archivos subidos por día (protege el Drive de pedidos falsos en masa). Si se pasa, la web pide un link de Drive.
+const CUPO_ARCHIVOS_DIA = 2 * 1024 * 1024 * 1024, ALARMA_PEDIDOS = 30;
+function cupoArchivos_(bytes) {
+  const p = PropertiesService.getScriptProperties(), k = 'bytes_' + Utilities.formatDate(new Date(), 'America/Argentina/Cordoba', 'yyyyMMdd');
+  const usado = Number(p.getProperty(k) || 0);
+  if (usado + bytes > CUPO_ARCHIVOS_DIA) return false;
+  p.setProperty(k, String(usado + bytes)); return true;
+}
+// Alarma: si entran 30 o más pedidos en 10 minutos, un solo mail a ABM (como mucho uno por hora). No bloquea nada.
+function alarma_() {
+  const c = CacheService.getScriptCache(), now = Date.now();
+  const ts = JSON.parse(c.get('ped_ts') || '[]').filter(function (t) { return now - t < 600000; });
+  ts.push(now); c.put('ped_ts', JSON.stringify(ts), 900);
+  if (ts.length >= ALARMA_PEDIDOS && !c.get('alarma')) {
+    c.put('alarma', '1', 3600);
+    try {
+      MailApp.sendEmail(aviso_(), 'ALERTA fotocopias: ' + ts.length + ' pedidos en 10 minutos',
+        'Entraron ' + ts.length + ' pedidos en los últimos 10 minutos. Puede ser mucha demanda o pedidos falsos.\n\n' +
+        'Revisá la pestaña Pedidos: ' + ss_().getUrl() + '\nSi son falsos, marcalos como "Cancelado": en 24 h sus carpetas van a la papelera de Drive.');
+    } catch (x) {}
+  }
+}
+
+// Cada hora (activador instalado con instalarTareas): resumen de pedidos nuevos para ABM, reintento de avisos pendientes
+// y papelera para las carpetas de pedidos cancelados hace más de 24 h.
+function tareasHorarias() {
+  const sh = pedidosSheet_(), last = sh.getLastRow();
+  if (last < 2) return;
+  const rows = sh.getRange(2, 1, last - 1, COLS_PEDIDO.length).getValues();
+  const p = PropertiesService.getScriptProperties(), ult = Number(p.getProperty('ult_resumen') || 0);
+  const nuevos = rows.filter(function (r) { return r[0] instanceof Date && r[0].getTime() > ult; });
+  if (nuevos.length && MailApp.getRemainingDailyQuota() > 0) {
+    const $ = function (v) { return '$' + Math.round(Number(v) || 0).toLocaleString('es-AR'); };
+    const lineas = nuevos.map(function (r) {
+      const ojo = [];
+      if (r[7] && (r[10] > 1 || r[21] === 'Sí') && !r[22]) ojo.push('no llegó el archivo armado');
+      if (r[7] && r[8] && r[7] !== r[8]) ojo.push('el PDF parece tener ' + r[8] + ' páginas y declararon ' + r[7]);
+      return '• ' + r[1] + ' · ' + r[3] + ' · ' + r[6] + (r[7] ? ' (' + r[7] + ' pág.)' : '') + ' · ' + r[13] + ' ej. · ' + $(r[15]) + ' · ' + r[16] +
+        (r[17] ? ' (con comprobante)' : '') + '\n  ' + r[4] + ' · WhatsApp ' + r[5] + '\n  Carpeta: ' + r[19] + (ojo.length ? '\n  OJO: ' + ojo.join('; ') : '');
+    });
+    MailApp.sendEmail(aviso_(), 'Fotocopias: ' + nuevos.length + ' pedido' + (nuevos.length > 1 ? 's' : '') + ' nuevo' + (nuevos.length > 1 ? 's' : ''),
+      lineas.join('\n\n') + '\n\nPlanilla: ' + ss_().getUrl());
+    p.setProperty('ult_resumen', String(Math.max.apply(null, nuevos.map(function (r) { return r[0].getTime(); }))));
+  }
+  rows.forEach(function (r, i) {
+    const row = i + 2;
+    if (r[2] === 'Listo para retirar' && String(r[20]).indexOf('Pendiente') === 0) avisoListo_(sh, row);
+    if (r[2] === 'Cancelado' && r[24] instanceof Date && Date.now() - r[24].getTime() > 864e5 && /\/folders\/([\w-]+)/.test(String(r[19]))) {
+      try { DriveApp.getFolderById(/\/folders\/([\w-]+)/.exec(String(r[19]))[1]).setTrashed(true); sh.getRange(row, 20).setValue('En la papelera desde ' + Utilities.formatDate(new Date(), 'America/Argentina/Cordoba', 'dd/MM/yyyy')); } catch (x) {}
+    }
+  });
+}
+// Correr UNA vez a mano (no borra los otros activadores): instala la tarea de cada hora y actualiza la pestaña Pedidos.
+function instalarTareas() {
+  pedidosSheet_();
+  if (!PropertiesService.getScriptProperties().getProperty('ult_resumen')) PropertiesService.getScriptProperties().setProperty('ult_resumen', String(Date.now()));
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'tareasHorarias'; }))
+    ScriptApp.newTrigger('tareasHorarias').timeBased().everyHours(1).create();
+  Logger.log('Listo. Cupo de mails que queda hoy: ' + MailApp.getRemainingDailyQuota());
 }
 
 // Prueba y puesta a punto: Ejecutar → probarFotocopias. Actualiza la pestaña Pedidos y tiene que mostrar 10500.
