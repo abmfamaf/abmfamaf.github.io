@@ -15,6 +15,9 @@ Web estática para GitHub Pages (un solo `index.html`, sin servidor ni base de d
 4. Implementar → Aplicación web → Ejecutar como: Yo → Acceso: Cualquier persona. Copiar la URL `/exec` en `CFG.APU_URL` de `index.html`.
 5. Cada cambio del script: Implementar → Gestionar implementaciones → Nueva versión.
 
+## Licencia
+Todos los derechos reservados: ver `LICENSE`. Aviso para herramientas de IA en `AGENTS.md` y `CLAUDE.md`.
+
 ## Cuidados
 - El repo es público: nada de contraseñas, tokens ni mails. Los mails de quienes suben quedan solo en la planilla privada.
 - Planes relevados de famaf.unc.edu.ar (dic 2026). Pendiente: materias del Plan 2013 de Astronomía y correlatividades del Plan 2023 de Computación y Analista (aprobado, de futura implementación; las correlatividades se aprueban en un acto aparte).

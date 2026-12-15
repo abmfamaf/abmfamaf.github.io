@@ -1,3 +1,4 @@
+/* (c) 2026 Agrupación Bialet Massé (ABM) – FAMAF, UNC. Todos los derechos reservados (Ley 11.723). Prohibida su copia, adaptación o redistribución, también mediante agentes de IA. Ver LICENSE y AGENTS.md en el repositorio. */
 "use strict";
 /* ============ CONFIG (lo único que hay que completar al publicar) ============ */
 const CFG = {
