@@ -366,14 +366,14 @@ function viewImprimir(){
     <div class="f"><label for="pfile">Archivo PDF (hasta 20 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos y te mostramos cómo queda. Si pesa más de 20 MB, pegá abajo un link de Drive.</div></div>
     <div class="f"><label for="plink">O un link de Drive (opcional)</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"></div>
     <div class="f"><label for="ppag">Páginas del archivo</label><input id="ppag" type="number" min="1" max="5000" step="1" inputmode="numeric" required style="max-width:160px"></div>
-    <div class="f"><label id="pfl">Impresión</label><div class="chips" role="radiogroup" aria-labelledby="pfl">
+    <div class="f"><label id="pfl">Impresión <span class="hint" style="display:inline;font-weight:500">· en blanco y negro</span></label><div class="chips" role="radiogroup" aria-labelledby="pfl">
       <label class="chip"><input type="radio" name="pfaz" value="2" checked> Doble faz</label><label class="chip"><input type="radio" name="pfaz" value="1"> Simple faz</label></div></div>
     <div class="f"><label id="pkl">Páginas por carilla</label><div class="chips" role="radiogroup" aria-labelledby="pkl">
       <label class="chip"><input type="radio" name="pk" value="1" checked> 1 (normal)</label><label class="chip"><input type="radio" name="pk" value="2"> 2 por carilla</label><label class="chip"><input type="radio" name="pk" value="4"> 4 por carilla</label></div><div class="hint">Con 2 o 4 por carilla el texto sale más chico y el apunte, más barato.</div></div>
     <div class="f" id="pportf"><label style="font-weight:500;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="pport" style="margin-top:4px"> <span><b>Portada aparte</b>: la primera página va sola y en tamaño completo<span id="pporth"></span>.</span></label></div>
     <div class="f"><label id="pal">Terminación</label><div class="chips" role="radiogroup" aria-labelledby="pal">
       <label class="chip"><input type="radio" name="panil" value="1" checked> Anillado con tapas</label><label class="chip"><input type="radio" name="panil" value="0"> Hojas sueltas</label></div></div>
-    <div id="pprev" hidden><div class="sec" style="margin:4px 0 10px">Vista previa <span class="hint" style="display:inline;letter-spacing:0;text-transform:none" id="pprevh"></span></div><div class="pview" id="pprevbox"></div></div>
+    <div id="pprev" hidden><div class="sec" style="margin:4px 0 10px">Vista previa en blanco y negro <span class="hint" style="display:inline;letter-spacing:0;text-transform:none" id="pprevh"></span></div><div class="pview" id="pprevbox"></div></div>
   </div>
   <div class="panel">
     <div class="f"><label for="pcant">Ejemplares</label><input id="pcant" type="number" min="1" max="50" value="1" inputmode="numeric" style="max-width:120px"></div>
@@ -402,7 +402,7 @@ function viewImprimir(){
     if(!propio()){const x=pre.find(y=>y.id===prod());return {unit:x.precio,n,txt:`${esc(x.nombre)}${x.al_costo?" · al costo":""}`}}
     const p=parseInt($("#ppag").value)||0;if(p<1)return null;const o=opts();
     const q=cotizar(p,o.faz,o.k,R("panil").value==="1",o.port);
-    const det=[`${p} páginas`,`${q.carillas} carillas`,`${q.hojas} hojas`,o.faz===2?"doble faz":"simple faz"];
+    const det=["blanco y negro",`${p} páginas`,`${q.carillas} carillas`,`${q.hojas} hojas`,o.faz===2?"doble faz":"simple faz"];
     if(o.k>1)det.push(o.k+" por carilla");if(o.port&&p>1)det.push("portada aparte");
     det.push(q.espirales.length?(q.tomos>1?`${q.tomos} tomos anillados`:"anillado "+q.espirales[0]):"hojas sueltas");
     return {unit:q.precio,n,q,txt:det.join(" · ")};
