@@ -61,6 +61,11 @@ Web estática para GitHub Pages (un solo `index.html`, sin servidor ni base de d
 - El repo es público: nada de contraseñas, tokens ni mails. Los mails de quienes suben quedan solo en la planilla privada.
 - Planes relevados de famaf.unc.edu.ar (dic 2026). Pendiente: materias del Plan 2013 de Astronomía y correlatividades del Plan 2023 de Computación y Analista (aprobado, de futura implementación; las correlatividades se aprueban en un acto aparte).
 
+### Fotocopias (cotizador y pedidos)
+- Página `/imprimir/`. Los precios salen de `data/fotocopias.json`: insumos, espirales, tramos de mano de obra con su multiplicador, redondeo, el Apunte del Ingreso 2027 a precio fijo, alias de pago y retiro. Si cambia un precio, se edita ese archivo y listo: la web y el Apps Script lo toman solos (el script lo guarda 10 min en caché).
+- Fórmula (ecuación de Schulz): carillas = ⌈páginas ÷ páginas por carilla⌉; hojas = carillas (simple faz) o ⌈carillas ÷ 2⌉ (doble faz); costo = carillas × copia + hojas × hoja + espiral y 2 tapas por tomo (si va anillado; máximo 500 hojas por tomo) + mano de obra del tramo; precio = costo × multiplicador del tramo, redondeado a $100.
+- Los pedidos llegan a la pestaña "Pedidos" de la planilla privada (columna Estado: Nuevo → Pago verificado → Impreso → Listo para retirar → Entregado) y los archivos a la carpeta "Pedidos fotocopias" de Drive. Llega un mail de aviso y quien pide recibe la confirmación con el total y los datos de pago.
+
 ### Agenda y novedades
 En Apps Script correr `crearAgenda()` una vez (crea la planilla "Agenda y novedades FAMAF"). Cargar eventos en la pestaña Eventos y avisos en Novedades; la web los muestra sola (demora hasta 5 min). Después de pegar el código nuevo: Implementar > Gestionar implementaciones > Nueva versión.
 

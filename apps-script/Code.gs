@@ -46,6 +46,7 @@ function doPost(e) {
     lock.waitLock(20000);
     const d = JSON.parse(e.postData.contents);
     if (d.accion === 'sumate') return sumate_(d);
+    if (d.accion === 'pedido') return pedido_(d);
     const codigo = clean_(d.codigo, 12);
     if (!/^FAM-\d{3}$/.test(codigo)) return json_({ ok: false, error: 'código inválido' });
     const mail = clean_(d.mail, 120);
@@ -294,4 +295,102 @@ function sumate_(d) {
     'Quiere participar en: ' + part + '\nTiempo: ' + tiempo + '\nMensaje: ' + (msg || '-') + '\n\nPlanilla: ' + ss.getUrl();
   MailApp.sendEmail(aviso_(), 'ABM FAMAF: ' + nombre + ' quiere sumarse', cuerpo, { replyTo: mail });
   return json_({ ok: true });
+}
+
+/* ================= FOTOCOPIAS: PEDIDOS =================
+ * La web manda el pedido (archivo PDF o link de Drive, opciones y datos). Acá se recalcula el precio con los valores de
+ * /data/fotocopias.json (el mismo archivo que usa la web), se guarda el archivo en Drive (carpeta "Pedidos fotocopias"),
+ * se anota en la pestaña 'Pedidos' de la planilla privada y se mandan dos mails: el aviso a ABM y la confirmación a quien pide.
+ * Columna C (Estado): Nuevo → Pago verificado → Impreso → Listo para retirar → Entregado (o Cancelado).
+ */
+const FOTO_JSON = 'https://abmfamaf.github.io/data/fotocopias.json';
+const MAX_PDF = 30 * 1024 * 1024, MAX_COMP = 5 * 1024 * 1024;
+const ESTADOS_PEDIDO = ['Nuevo', 'Pago verificado', 'Impreso', 'Listo para retirar', 'Entregado', 'Cancelado'];
+const COLS_PEDIDO = ['Fecha', 'N.º', 'Estado', 'Nombre', 'Mail', 'WhatsApp', 'Producto', 'Páginas', 'Páginas detectadas', 'Impresión',
+  'Por carilla', 'Terminación', 'Hojas', 'Ejemplares', 'Precio unitario', 'Total', 'Pago', 'Comprobante', 'Archivo', 'Carpeta'];
+
+function foto_() {
+  const c = CacheService.getScriptCache(), k = 'foto_json';
+  let t = c.get(k);
+  if (!t) { t = UrlFetchApp.fetch(FOTO_JSON + '?t=' + Date.now(), { muteHttpExceptions: true }).getContentText(); c.put(k, t, 600); }
+  return JSON.parse(t);
+}
+function cotizar_(F, p, faz, k, anillar) {           // misma cuenta que la web (ecuación de Schulz)
+  const I = F.insumos, c = Math.ceil(p / k), h = faz === 2 ? Math.ceil(c / 2) : c;
+  let costo = c * I.copia_bn + h * I.hoja_a4, tomos = 1;
+  if (anillar) {
+    tomos = Math.ceil(h / F.max_hojas_tomo); const b = Math.floor(h / tomos), r = h % tomos;
+    for (let i = 0; i < tomos; i++) { const ht = b + (i < r ? 1 : 0); const e = F.espirales.filter(function (x) { return ht <= x[0]; })[0]; costo += e[2] + 2 * I.tapa; }
+  }
+  const t = F.tramos.filter(function (x) { return x[0] === null || h <= x[0]; })[0]; costo += t[1];
+  return { carillas: c, hojas: h, tomos: tomos, precio: Math.round(costo * t[2] / F.redondeo) * F.redondeo };
+}
+function contarPaginasPdf_(blob) {                  // aproximado: cuenta objetos /Type /Page (sirve de control)
+  try { const m = blob.getDataAsString('ISO-8859-1').match(/\/Type\s*\/Page[^s]/g); return m ? m.length : ''; } catch (e) { return ''; }
+}
+function pedidosSheet_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName('Pedidos');
+  if (!sh) {
+    sh = ss.insertSheet('Pedidos'); sh.appendRow(COLS_PEDIDO); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, COLS_PEDIDO.length).setFontWeight('bold');
+    sh.getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS_PEDIDO, true).build());
+    sh.getRange('O2:P').setNumberFormat('$#,##0');
+  }
+  return sh;
+}
+function pedido_(d) {
+  const F = foto_();
+  const nombre = clean_(d.nombre, 100), mail = clean_(d.mail, 120), wa = clean_(d.whatsapp, 30);
+  if (nombre.length < 2) return json_({ ok: false, error: 'Falta tu nombre y apellido.' });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return json_({ ok: false, error: 'Revisá el mail.' });
+  const n = Math.max(1, Math.min(50, parseInt(d.ejemplares, 10) || 1));
+  const pago = d.pago === 'Efectivo' ? 'Efectivo' : 'Transferencia';
+  const pre = (F.predefinidos || []).filter(function (x) { return x.id === d.producto; })[0];
+  let producto, unit, pags = '', faz = '', pk = '', term = '', hojas = '';
+  if (pre) { producto = pre.nombre; unit = pre.precio; }
+  else {
+    const p = parseInt(d.paginas, 10);
+    if (!(p >= 1 && p <= 5000)) return json_({ ok: false, error: 'Revisá la cantidad de páginas.' });
+    const fz = d.faz === 1 ? 1 : 2, k = [1, 2, 4].indexOf(d.por_carilla) >= 0 ? d.por_carilla : 1, an = d.anillado !== false;
+    const q = cotizar_(F, p, fz, k, an);
+    producto = 'Archivo propio'; unit = q.precio; pags = p; faz = fz === 2 ? 'Doble faz' : 'Simple faz'; pk = k; hojas = q.hojas;
+    term = an ? (q.tomos > 1 ? q.tomos + ' tomos anillados' : 'Anillado') : 'Hojas sueltas';
+    if (!d.archivo && !/^https:\/\/(drive|docs)\.google\.com\//.test(String(d.link || ''))) return json_({ ok: false, error: 'Subí el PDF o pegá un link de Drive.' });
+  }
+  const total = unit * n;
+  const sh = pedidosSheet_();
+  const numero = 'F-' + Utilities.formatDate(new Date(), 'America/Argentina/Cordoba', 'yyMMdd') + '-' + (sh.getLastRow());
+  const base = folder_(DriveApp.getFolderById(ROOT_FOLDER), 'Pedidos fotocopias');
+  const dest = base.createFolder(numero + ' · ' + nombre);
+  let archivo = '', detectadas = '', comp = '';
+  if (d.archivo && d.archivo.data) {
+    const bytes = Utilities.base64Decode(d.archivo.data);
+    if (bytes.length > MAX_PDF) throw new Error('archivo muy grande');
+    const b = Utilities.newBlob(bytes, 'application/pdf', clean_(d.archivo.nombre, 120).replace(/[\\\/]/g, '_') || 'apunte.pdf');
+    detectadas = contarPaginasPdf_(b); archivo = dest.createFile(b).getUrl();
+  } else if (d.link) archivo = clean_(d.link, 300);
+  if (d.comprobante && d.comprobante.data) {
+    const mime = ['application/pdf', 'image/png', 'image/jpeg'].indexOf(d.comprobante.mime) >= 0 ? d.comprobante.mime : 'application/pdf';
+    const bytes = Utilities.base64Decode(d.comprobante.data);
+    if (bytes.length > MAX_COMP) throw new Error('comprobante muy grande');
+    comp = dest.createFile(Utilities.newBlob(bytes, mime, 'Comprobante ' + numero)).getUrl();
+  }
+  sh.appendRow([new Date(), numero, 'Nuevo', nombre, mail, wa, producto, pags, detectadas, faz, pk, term, hojas, n, unit, total, pago, comp, archivo, dest.getUrl()]);
+  const $ = function (v) { return '$' + Math.round(v).toLocaleString('es-AR'); };
+  const det = producto + (pags ? ' · ' + pags + ' páginas · ' + faz + (pk > 1 ? ' · ' + pk + ' por carilla' : '') + ' · ' + term : '') + ' · ' + n + ' ejemplar' + (n > 1 ? 'es' : '');
+  MailApp.sendEmail(aviso_(), 'Fotocopias: pedido ' + numero + ' (' + $(total) + ')',
+    'Nuevo pedido de fotocopias.\n\nN.º: ' + numero + '\nNombre: ' + nombre + '\nMail: ' + mail + '\nWhatsApp: ' + (wa || '-') +
+    '\nDetalle: ' + det + '\nTotal: ' + $(total) + (d.precio_web && d.precio_web !== total ? ' (la web mostró ' + $(d.precio_web) + ')' : '') +
+    '\nPago: ' + pago + (comp ? ' (con comprobante)' : ' (sin comprobante)') +
+    (detectadas && pags && detectadas !== pags ? '\nOJO: el PDF parece tener ' + detectadas + ' páginas y declararon ' + pags + '.' : '') +
+    '\n\nArchivos: ' + dest.getUrl() + '\nPlanilla: ' + ss_().getUrl(), { replyTo: mail });
+  const pagoTxt = pago === 'Transferencia'
+    ? (comp ? 'Recibimos tu comprobante: lo verificamos y lo mandamos a imprimir.'
+            : 'Para que lo imprimamos, transferí ' + $(total) + ' al alias ' + F.pago.alias + ' (titular: ' + F.pago.titular + ') y respondé este mail con el comprobante.')
+    : 'Te vamos a escribir para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado.';
+  MailApp.sendEmail(mail, 'Tu pedido de fotocopias ' + numero + ' · ABM FAMAF',
+    'Hola, ' + nombre.split(' ')[0] + ':\n\nRecibimos tu pedido de fotocopias.\n\nN.º de pedido: ' + numero + '\nDetalle: ' + det + '\nTotal: ' + $(total) +
+    '\n\n' + pagoTxt + '\n\nRetiro: ' + F.retiro + '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
+  return json_({ ok: true, numero: numero, total: total });
 }

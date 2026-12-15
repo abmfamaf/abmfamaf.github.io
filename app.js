@@ -44,6 +44,7 @@ const F={q:"",car:"",plan:"",a:"",cu:"",fav:false};
 
 /* ---- iconos, navegación y estructura ---- */
 const P={
+  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   book:'<path d="M5 3h10a4 4 0 0 1 4 4v14H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
@@ -61,7 +62,7 @@ const P={
 };
 const ic=(p,extra="")=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${p}</svg>`;
 const back=(h,l)=>`<a class="back" href="${h}">${ic(P.back)}<span>${esc(l)}</span></a>`;
-const NAV=[["inicio","Inicio","home"],["apunteca","Apuntes","book"],["planes","Planes de estudio","layers"],["agenda","Agenda","cal"],["subir","Subir un apunte","upload"],["acerca","Acerca","info"]];
+const NAV=[["inicio","Inicio","home"],["apunteca","Apuntes","book"],["planes","Planes de estudio","layers"],["agenda","Agenda","cal"],["imprimir","Fotocopias","print"],["subir","Subir un apunte","upload"],["acerca","Acerca","info"]];
 (function chrome(){
   $("#logo-h").src=LOGOS.unc;$("#logo-f").src=LOGOS.unc;
   $("#tabs").innerHTML=NAV.filter(n=>n[0]!=="subir").map(([k,l])=>`<a href="#${k}" data-tab="${k}">${l==="Planes de estudio"?"Planes":l}</a>`).join("");
@@ -294,6 +295,130 @@ function viewSubir(code){
     sending=false;$("#sbtn").disabled=!CFG.APU_URL;
   };
 }
+/* ---- fotocopias: cotizador con la ecuación de Schulz (precios en /data/fotocopias.json) ---- */
+const FOTO={
+  "actualizado": "2026-12-15",
+  "nota": "Precios de insumos de la hoja CALCULO COSTOS 2°SEMESTRE de la planilla de librería. Si cambia un precio, se cambia acá y la web y el Apps Script lo toman solos.",
+  "insumos": { "copia_bn": 18, "hoja_a4": 13.8, "tapa": 170 },
+  "espirales": [[50, "9 mm", 74], [100, "17 mm", 164], [160, "25 mm", 290], [250, "29 mm", 350], [400, "45 mm", 877.78], [500, "50 mm", 900]],
+  "tramos": [[150, 490, 1.7], [250, 734.27, 1.7], [500, 979, 1.6], [null, 1469, 1.5]],
+  "redondeo": 100,
+  "max_hojas_tomo": 500,
+  "predefinidos": [
+    { "id": "ingreso-2027", "nombre": "Apunte del Ingreso 2027", "detalle": "Curso de Nivelación de FAMAF, anillado y con tapas", "precio": 6300, "al_costo": true }
+  ],
+  "pago": { "alias": "libreria.abm", "titular": "German Alberto Schulz" },
+  "retiro": "A coordinar: te escribimos por mail cuando esté listo."
+}
+;
+const pesos=n=>"$"+Math.round(n).toLocaleString("es-AR");
+function cotizar(p,faz,k,anillar){
+  const I=FOTO.insumos,c=Math.ceil(p/k),h=faz===2?Math.ceil(c/2):c;
+  let costo=c*I.copia_bn+h*I.hoja_a4,tomos=1,esp=[];
+  if(anillar){tomos=Math.ceil(h/FOTO.max_hojas_tomo);const b=Math.floor(h/tomos),r=h%tomos;
+    for(let i=0;i<tomos;i++){const ht=b+(i<r?1:0),e=FOTO.espirales.find(x=>ht<=x[0]);costo+=e[2]+2*I.tapa;esp.push(e[1])}}
+  const t=FOTO.tramos.find(x=>x[0]==null||h<=x[0]);costo+=t[1];
+  return {carillas:c,hojas:h,tomos,espirales:esp,costo,precio:Math.round(costo*t[2]/FOTO.redondeo)*FOTO.redondeo};
+}
+let PDFJS=null;
+async function contarPaginas(f){
+  try{
+    if(!PDFJS){PDFJS=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs");PDFJS.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs"}
+    const doc=await PDFJS.getDocument({data:await f.arrayBuffer()}).promise;const n=doc.numPages;doc.destroy();return n;
+  }catch(e){return 0}
+}
+function viewImprimir(){
+  const pre=FOTO.predefinidos;
+  view.innerHTML=`${back("#inicio","Inicio")}<h1>Fotocopias</h1><p class="lead">Cotizá tu apunte, mandanos el archivo y lo imprimimos en la librería de ABM.</p>
+  ${CFG.APU_URL?"":`<div class="note warn">El envío todavía no está activado en esta versión.</div>`}
+  <form id="pform" novalidate>
+  <fieldset class="panel opts"><legend class="sec">¿Qué querés imprimir?</legend>
+    ${pre.map(x=>`<label class="opt"><input type="radio" name="prod" value="${esc(x.id)}"><span class="ob"><b>${esc(x.nombre)}</b><small>${esc(x.detalle)}</small><span class="op">${pesos(x.precio)}${x.al_costo?` <em>al costo</em>`:""}</span></span></label>`).join("")}
+    <label class="opt"><input type="radio" name="prod" value="propio" checked><span class="ob"><b>Tu propio archivo</b><small>Subí un PDF y elegí cómo lo imprimimos</small><span class="op" id="opp">Cotizá abajo</span></span></label>
+  </fieldset>
+  <div class="panel" id="ppropio">
+    <div class="f"><label for="pfile">Archivo PDF (hasta 30 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos. Si pesa más de 30 MB, pegá abajo un link de Drive.</div></div>
+    <div class="f"><label for="plink">O un link de Drive (opcional)</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"></div>
+    <div class="f"><label for="ppag">Páginas del archivo</label><input id="ppag" type="number" style="max-width:160px" min="1" max="5000" step="1" inputmode="numeric" required></div>
+    <div class="f"><label id="pfl">Impresión</label><div class="chips" role="radiogroup" aria-labelledby="pfl">
+      <label class="chip"><input type="radio" name="pfaz" value="2" checked> Doble faz</label><label class="chip"><input type="radio" name="pfaz" value="1"> Simple faz</label></div></div>
+    <div class="f"><label id="pkl">Páginas por carilla</label><div class="chips" role="radiogroup" aria-labelledby="pkl">
+      <label class="chip"><input type="radio" name="pk" value="1" checked> 1 (normal)</label><label class="chip"><input type="radio" name="pk" value="2"> 2 por carilla</label><label class="chip"><input type="radio" name="pk" value="4"> 4 por carilla</label></div><div class="hint">Con 2 o 4 por carilla el texto sale más chico y el apunte, más barato.</div></div>
+    <div class="f"><label id="pal">Terminación</label><div class="chips" role="radiogroup" aria-labelledby="pal">
+      <label class="chip"><input type="radio" name="panil" value="1" checked> Anillado con tapas</label><label class="chip"><input type="radio" name="panil" value="0"> Hojas sueltas</label></div></div>
+  </div>
+  <div class="panel">
+    <div class="f"><label for="pcant">Ejemplares</label><input id="pcant" type="number" min="1" max="50" value="1" inputmode="numeric" style="max-width:120px"></div>
+    <div class="quote" id="pquote" aria-live="polite"></div>
+  </div>
+  <div class="panel">
+    <div class="f"><label for="pnom">Nombre y apellido</label><input id="pnom" type="text" autocomplete="name" maxlength="100" required></div>
+    <div class="f"><label for="pmail">Mail</label><input id="pmail" type="email" autocomplete="email" maxlength="120" required><div class="hint">Te mandamos el presupuesto y te avisamos cuando esté listo.</div></div>
+    <div class="f"><label for="pwa">WhatsApp (opcional)</label><input id="pwa" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="351 555 0123"></div>
+    <div class="f"><label id="ppl">¿Cómo pagás?</label><div class="chips" role="radiogroup" aria-labelledby="ppl">
+      <label class="chip"><input type="radio" name="ppago" value="Transferencia" checked> Transferencia</label><label class="chip"><input type="radio" name="ppago" value="Efectivo"> Efectivo</label></div></div>
+    <div id="ptrans"><div class="note pay">Transferí el total al alias <b class="mono">${esc(FOTO.pago.alias)}</b> (titular: ${esc(FOTO.pago.titular)}) y adjuntá el comprobante. Imprimimos cuando lo verificamos.</div>
+      <div class="f"><label for="pcomp">Comprobante (opcional ahora)</label><input id="pcomp" type="file" accept="application/pdf,image/png,image/jpeg"><div class="hint">Si todavía no transferiste, mandalo después respondiendo el mail de confirmación.</div></div></div>
+    <div id="pefec" hidden><div class="note pay">Te escribimos por mail para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado.</div></div>
+    <p class="hint" style="margin:4px 0 14px">Retiro: ${esc(FOTO.retiro)} Tus datos se usan solo para este pedido.</p>
+    <input class="hp" id="php" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" id="pbtn" type="submit" ${CFG.APU_URL?"":"disabled"}>Hacer el pedido</button>
+    <div id="pmsg" role="status"></div>
+  </div>
+  </form>`;
+  const R=n=>document.querySelector(`input[name=${n}]:checked`),prod=()=>R("prod").value,propio=()=>prod()==="propio";
+  const calc=()=>{
+    const n=Math.max(1,Math.min(50,parseInt($("#pcant").value)||1));
+    if(!propio()){const x=pre.find(y=>y.id===prod());return {unit:x.precio,n,txt:`${esc(x.nombre)}${x.al_costo?" · al costo":""}`}}
+    const p=parseInt($("#ppag").value)||0;if(p<1)return null;
+    const q=cotizar(p,+R("pfaz").value,+R("pk").value,R("panil").value==="1");
+    const det=[`${p} páginas`,`${q.carillas} carillas`,`${q.hojas} hojas`,R("pfaz").value==="2"?"doble faz":"simple faz"];
+    if(+R("pk").value>1)det.push(R("pk").value+" por carilla");
+    det.push(q.espirales.length?(q.tomos>1?`${q.tomos} tomos anillados`:"anillado "+q.espirales[0]):"hojas sueltas");
+    return {unit:q.precio,n,q,txt:det.join(" · ")};
+  };
+  const paint=()=>{
+    $("#ppropio").hidden=!propio();const r=calc(),box=$("#pquote");
+    if(!r){box.innerHTML=`<p class="hint" style="margin:0">Subí el PDF o poné la cantidad de páginas para ver el precio.</p>`;$("#opp").textContent="Cotizá abajo";return}
+    if(propio())$("#opp").textContent=pesos(r.unit)+" por ejemplar";
+    box.innerHTML=`<div class="qrow"><span>${r.txt}</span></div><div class="qtot"><span>${r.n>1?`${r.n} × ${pesos(r.unit)}`:"Total"}</span><b>${pesos(r.unit*r.n)}</b></div>${r.q&&r.q.tomos>1?`<p class="hint" style="margin:6px 0 0">Pasa las ${FOTO.max_hojas_tomo} hojas por tomo, así que lo dividimos en ${r.q.tomos} tomos.</p>`:""}`;
+  };
+  $("#pform").addEventListener("input",paint);$("#pform").addEventListener("change",e=>{
+    if(e.target.name==="ppago"){const t=R("ppago").value==="Transferencia";$("#ptrans").hidden=!t;$("#pefec").hidden=t}
+    paint()});
+  $("#pfile").onchange=async()=>{const f=$("#pfile").files[0],h=$("#pfh");if(!f)return;
+    if(f.size>30*1024*1024){h.textContent="Pesa más de 30 MB: subilo a Drive y pegá el link abajo.";return}
+    h.textContent="Contando páginas…";const n=await contarPaginas(f);
+    if(n){$("#ppag").value=n;h.textContent=`${f.name}: ${n} páginas.`}else h.textContent="No pudimos contar las páginas: escribí la cantidad abajo.";paint()};
+  paint();
+  $("#pform").onsubmit=async e=>{
+    e.preventDefault();if(sending)return;
+    const msg=$("#pmsg"),say=(t,c)=>{msg.className="msg "+c;msg.textContent=t};
+    const v=id=>$("#"+id).value.trim(),r=calc(),f=$("#pfile").files[0],comp=$("#pcomp").files[0],link=v("plink");
+    if(!r)return say("Falta la cantidad de páginas.","err");
+    if(propio()&&!f&&!/^https:\/\/(drive|docs)\.google\.com\//.test(link))return say("Subí el PDF o pegá un link de Drive.","err");
+    if(f&&f.size>30*1024*1024)return say("El PDF pasa los 30 MB: usá un link de Drive.","err");
+    if(comp&&comp.size>5*1024*1024)return say("El comprobante pasa los 5 MB.","err");
+    if(v("pnom").length<2)return say("Falta tu nombre y apellido.","err");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("pmail")))return say("Revisá el mail.","err");
+    if($("#php").value)return;
+    sending=true;$("#pbtn").disabled=true;say(f?"Subiendo el archivo…":"Enviando…","ok");
+    try{
+      const toB64=x=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(x)});
+      const payload={accion:"pedido",producto:prod(),paginas:propio()?parseInt(v("ppag")):0,faz:+R("pfaz").value,por_carilla:+R("pk").value,anillado:R("panil").value==="1",
+        ejemplares:r.n,precio_web:r.unit*r.n,nombre:v("pnom"),mail:v("pmail"),whatsapp:v("pwa"),pago:R("ppago").value,link:propio()?link:"",
+        archivo:propio()&&f?{nombre:f.name,mime:"application/pdf",data:await toB64(f)}:null,
+        comprobante:R("ppago").value==="Transferencia"&&comp?{nombre:comp.name,mime:comp.type,data:await toB64(comp)}:null};
+      const res=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});const j=await res.json();
+      if(!j.ok)throw new Error(j.error||"Error");
+      gc("pedido-enviado/"+prod(),"Pedido de fotocopias",1);
+      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>. Te mandamos el detalle a <b>${esc(v("pmail")||payload.mail)}</b>.</p>
+        <p>${payload.pago==="Transferencia"?(payload.comprobante?"Verificamos el comprobante y lo mandamos a imprimir.":`Transferí al alias <b class="mono">${esc(FOTO.pago.alias)}</b> y respondé el mail con el comprobante.`):"Te escribimos para coordinar el pago en efectivo."} Te avisamos cuando esté listo para retirar.</p>
+        <a class="btn ghost" href="#imprimir">Hacer otro pedido</a></div>`;
+    }catch(err){say(/archivo|páginas|link|mail|nombre/i.test(err.message)?err.message:"No pudimos enviar el pedido. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
+    sending=false;const b=$("#pbtn");if(b)b.disabled=!CFG.APU_URL;
+  };
+}
 const fechaLarga=iso=>{const m=/^(\d{4})-(\d{2})/.exec(iso||"");const M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];return m?`${M[+m[2]-1]} de ${m[1]}`:esc(iso||"")};
 function viewAcerca(){
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Agrupación Bialet Massé</h1>
@@ -389,6 +514,7 @@ function viewHome(){
       ${row("#apunteca","book","Apuntes","Resúmenes, parciales y libros por materia")}
       ${row("#planes","layers","Planes de estudio","Materias de cada carrera, por año y cuatrimestre")}
       ${row("#agenda","cal","Agenda","Charlas, inscripciones y fechas importantes")}
+      ${row("#imprimir","print","Fotocopias","Cotizá e imprimí tus apuntes")}
       ${row("#acerca","info","Acerca","Qué es la Apunteca y quién la arma")}
     </nav></div>
     <div id="hev"></div>
@@ -413,7 +539,7 @@ function fillFavs(){
   $("#hfavall").onclick=e=>{e.preventDefault();Object.assign(F,{q:"",car:"",plan:"",a:"",cu:"",fav:true});navigate("/apunteca/")};
 }
 addEventListener("click",e=>{const r=$("#hres");if(r&&!e.target.closest("#hform"))r.hidden=true});
-const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,sumate:viewSumate,acerca:viewAcerca};
+const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,sumate:viewSumate,imprimir:viewImprimir,acerca:viewAcerca};
 const SITE="https://abmfamaf.github.io";
 const SUMATE="#sumate";
 const U2P=h=>{h=String(h).replace(/^#\/?/,"").replace(/\/+$/,"");return !h||h==="inicio"?"/":"/"+h+"/"};
@@ -449,6 +575,7 @@ function metaFor(tab,a,b){
   }
   if(tab==="agenda")return {title:"Agenda de FAMAF: inscripciones, exámenes y charlas · "+BASE,desc:"Fechas que te sirven en FAMAF-UNC: inscripciones, mesas de examen, curso de nivelación y charlas, siempre actualizadas por la Agrupación Bialet Massé.",path:"/agenda/",crumbs:[...crumb,["Agenda","/agenda/"]]};
   if(tab==="acerca")return {title:"Agrupación Bialet Massé (ABM) en FAMAF · Quiénes somos",desc:"Qué es la Apunteca de FAMAF y quién la arma: la Agrupación Bialet Massé (ABM), consejeros y estudiantes de la UNC.",path:"/acerca/",crumbs:[...crumb,["Acerca","/acerca/"]]};
+  if(tab==="imprimir")return {title:"Fotocopias de apuntes en FAMAF · "+BASE,desc:"Cotizá e imprimí tus apuntes en la librería de la Agrupación Bialet Massé: subís el PDF, elegís cómo lo querés y lo retirás. Apunte del Ingreso 2027 al costo.",path:"/imprimir/",crumbs:[...crumb,["Fotocopias","/imprimir/"]]};
   if(tab==="sumate")return {title:"Sumate a la agrupación · Agrupación Bialet Massé en FAMAF",desc:"Sumate a la Agrupación Bialet Massé (ABM) de FAMAF: dejanos tus datos y contanos en qué te gustaría participar.",path:"/sumate/",crumbs:[...crumb,["Sumate","/sumate/"]]};
   return {title:"Subí un apunte · "+BASE,desc:home.desc,path:"/subir/",noindex:1};
 }
