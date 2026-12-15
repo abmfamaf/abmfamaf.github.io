@@ -524,21 +524,29 @@ async function loadAgenda(){
   const hoy=(()=>{const n=new Date(),p=x=>String(x).padStart(2,"0");return n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate())})();
   let fijos=[];
   try{const r=await fetch("/data/agenda.json");if(r.ok)fijos=((await r.json()).eventos||[]).filter(e=>(e.ff||e.f)>=hoy)}catch(e){}
-  try{const r=await fetch(CFG.APU_URL+"?action=agenda");const j=await r.json();AG={eventos:j.eventos||[],novedades:j.novedades||[]}}catch(e){AGERR=!fijos.length;AG={eventos:[],novedades:[]}}
-  if(AG){const ya=new Set(AG.eventos.map(e=>e.t+"|"+e.f));AG.eventos=AG.eventos.concat(fijos.filter(e=>!ya.has(e.t+"|"+e.f))).sort((a,b)=>(a.f+(a.h||""))<(b.f+(b.h||""))?-1:1)}
-  const h=parsePath()[0]||"inicio";
-  if(h==="agenda")viewAgenda();
-  else if(!h||h==="inicio")fillHome();
+  /* lo último que se vio queda guardado en el navegador: se muestra al instante y después se actualiza en silencio */
+  const KEY="ag-cache",mezclar=j=>{const x={eventos:(j.eventos||[]).slice(),novedades:j.novedades||[]};const ya=new Set(x.eventos.map(e=>e.t+"|"+e.f));
+    x.eventos=x.eventos.concat(fijos.filter(e=>!ya.has(e.t+"|"+e.f))).sort((a,b)=>(a.f+(a.h||""))<(b.f+(b.h||""))?-1:1);return x};
+  const pintar=()=>{const h=parsePath()[0]||"inicio";if(h==="agenda")viewAgenda();else if(!h||h==="inicio")fillHome()};
+  let previo="";
+  try{const c=JSON.parse(localStorage.getItem(KEY)||"null");if(c&&Date.now()-c.t<7*864e5){previo=JSON.stringify(c.j);AG=mezclar(c.j);window.__agPintado=1;pintar()}}catch(e){}
+  try{const r=await fetch(CFG.APU_URL+"?action=agenda");const j=await r.json();const raw={eventos:j.eventos||[],novedades:j.novedades||[]};
+    try{localStorage.setItem(KEY,JSON.stringify({t:Date.now(),j:raw}))}catch(e){}
+    if(JSON.stringify(raw)===previo)return;AG=mezclar(raw)}
+  catch(e){if(previo)return;AGERR=!fijos.length;AG={eventos:fijos,novedades:[]}}
+  pintar();
 }
 function fillHome(){
   const nv=$("#hnov"),ev=$("#hev");if(!nv||!ev||!AG)return;
   const d=AG.novedades.filter(n=>n.d);
-  nv.innerHTML=d.length?`<div class="blk"><h2 class="sec">Novedades</h2><div class="nov">${novHTML(d)}</div></div>`:"";
+  const nuevo=el=>!el.childElementCount&&!window.__agPintado;
+  const nvN=nuevo(nv),evN=nuevo(ev);
+  nv.innerHTML=d.length?`<div class="blk${nvN?" revela":""}"><div><h2 class="sec">Novedades</h2><div class="nov">${novHTML(d)}</div></div></div>`:"";window.__agPintado=1;
   clearInterval(HROT);
   const SL=3,fx=AG.eventos.filter(e=>e.p===1).slice(0,SL),pool=AG.eventos.filter(e=>e.p!==1).sort((a,b)=>(a.p||2)-(b.p||2)||(a.f<b.f?-1:1)),n=SL-fx.length;
   if(!fx.length&&!pool.length){ev.innerHTML="";return}
   const win=i=>pool.length<=n?pool:Array.from({length:n},(_,k)=>pool[(i+k)%pool.length]);
-  ev.innerHTML=`<div class="blk"><h2 class="sec">Próximos eventos</h2><div class="evl">${fx.map(evHTML).join("")}${n>0?`<div class="evl rot" id="hrot">${win(0).map(evHTML).join("")}</div>`:""}</div><p style="margin:12px 0 0"><a href="#agenda"><b>Ver toda la agenda →</b></a></p></div>`;
+  ev.innerHTML=`<div class="blk${evN?" revela":""}"><div><h2 class="sec">Próximos eventos</h2><div class="evl">${fx.map(evHTML).join("")}${n>0?`<div class="evl rot" id="hrot">${win(0).map(evHTML).join("")}</div>`:""}</div><p style="margin:12px 0 0"><a href="#agenda"><b>Ver toda la agenda →</b></a></p></div></div>`;
   if(pool.length>n&&n>0&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
     let i=0,pause=false;const box=$("#hrot");
     ["mouseenter","focusin","touchstart"].forEach(t=>box.addEventListener(t,()=>pause=true,{passive:true}));
