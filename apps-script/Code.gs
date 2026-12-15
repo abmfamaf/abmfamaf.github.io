@@ -24,6 +24,14 @@ function ss_() {
   return SpreadsheetApp.openById(id);
 }
 function aviso_() { return AVISO_A.indexOf('@') > 0 ? AVISO_A : Session.getEffectiveUser().getEmail(); }
+// Mails a quienes usan la web: texto y HTML juntos, remitente "ABM FAMAF" y respuesta a la cuenta de ABM (ayuda a que no caigan en Spam).
+function mailCliente_(to, asunto, texto) {
+  const esc = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  const html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:560px">' +
+    esc(texto).split('\n\n').map(function (p) { return '<p style="margin:0 0 14px">' + p.replace(/\n/g, '<br>') + '</p>'; }).join('') +
+    '<p style="margin:18px 0 0;font-size:12px;color:#666">Recibís este mail porque hiciste un pedido en abmfamaf.github.io. Si te llegó a Spam, marcalo como «No es spam» o agregá ' + esc(aviso_()) + ' a tus contactos.</p></div>';
+  MailApp.sendEmail({ to: to, subject: asunto, body: texto, htmlBody: html, name: 'ABM FAMAF', replyTo: aviso_() });
+}
 function clean_(v, max) {           // evita inyección de fórmulas y limita largo
   v = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 200);
   return /^[=+\-@]/.test(v) ? "'" + v : v;
@@ -410,9 +418,9 @@ function pedido_(d) {
   const pagoTxt = pago === 'Transferencia'
     ? 'Recibimos tu comprobante: tu pedido ya está iniciado y te avisamos por mail cuando esté listo para retirar.'
     : 'Te vamos a escribir para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado y te avisamos por mail cuando esté listo para retirar.';
-  MailApp.sendEmail(mail, 'Tu pedido de fotocopias ' + numero + ' · ABM FAMAF',
+  mailCliente_(mail, 'Tu pedido de fotocopias ' + numero + ' · ABM FAMAF',
     'Hola, ' + nombre.split(' ')[0] + ':\n\nRecibimos tu pedido de fotocopias.\n\nN.º de pedido: ' + numero + '\nDetalle: ' + det + '\nTotal: ' + $(total) +
-    '\n\n' + pagoTxt + '\n\nRetiro: ' + F.retiro + '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
+    '\n\n' + pagoTxt + '\n\nRetiro: ' + F.retiro + '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF');
   return json_({ ok: true, numero: numero, total: total });
 }
 
@@ -424,10 +432,10 @@ function pedidoEstado_(e) {
   const r = sh.getRange(row, 1, 1, COLS_PEDIDO.length).getValues()[0];
   const numero = r[1], nombre = String(r[3]), mail = String(r[4]), producto = r[6], total = r[15], avisado = r[20];
   if (avisado || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return;
-  MailApp.sendEmail(mail, 'Tu pedido ' + numero + ' está listo para retirar · ABM FAMAF',
+  mailCliente_(mail, 'Tu pedido ' + numero + ' está listo para retirar · ABM FAMAF',
     'Hola, ' + nombre.split(' ')[0] + ':\n\nTu pedido de fotocopias ' + numero + ' (' + producto + ') ya está listo para retirar.' +
     (total ? '\nTotal: $' + Math.round(total).toLocaleString('es-AR') : '') + '\n\nPara coordinar el día y el lugar de retiro, respondé este mail.' +
-    '\n\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
+    '\n\nAgrupación Bialet Massé (ABM) · FAMAF');
   sh.getRange(row, 21).setValue(new Date());
 }
 

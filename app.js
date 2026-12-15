@@ -381,14 +381,14 @@ function viewImprimir(){
   </div>
   <div class="panel">
     <div class="f"><label for="pnom">Nombre y apellido</label><input id="pnom" type="text" autocomplete="name" maxlength="100" required></div>
-    <div class="f"><label for="pmail">Mail</label><input id="pmail" type="email" autocomplete="email" maxlength="120" required><div class="hint">Te mandamos el presupuesto y te avisamos cuando esté listo.</div></div>
+    <div class="f"><label for="pmail">Mail</label><input id="pmail" type="email" autocomplete="email" maxlength="120" required><div class="hint">Te mandamos el detalle y te avisamos cuando esté listo. Si no te llega, revisá Spam o Promociones.</div></div>
     <div class="f"><label for="pwa">WhatsApp</label><input id="pwa" type="tel" required autocomplete="tel" inputmode="tel" maxlength="30" placeholder="351 555 0123"></div>
     <div class="f"><label id="ppl">¿Cómo pagás?</label><div class="chips" role="radiogroup" aria-labelledby="ppl">
       <label class="chip"><input type="radio" name="ppago" value="Transferencia" checked> Transferencia</label><label class="chip"><input type="radio" name="ppago" value="Efectivo"> Efectivo</label></div></div>
     <div id="ptrans"><div class="note pay">Transferí el total al alias <b class="mono">${esc(FOTO.pago.alias)}</b> (titular: ${esc(FOTO.pago.titular)}) y adjuntá el comprobante.</div>
       <div class="f"><label for="pcomp">Comprobante de la transferencia</label><input id="pcomp" type="file" accept="application/pdf,image/png,image/jpeg" required><div class="hint">Captura o PDF, hasta 5 MB. Con el comprobante el pedido entra directo a producción.</div></div></div>
     <div id="pefec" hidden><div class="note pay">Te mandamos el presupuesto y te escribimos para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado.</div></div>
-    <p class="hint" style="margin:4px 0 14px">Retiro: ${esc(FOTO.retiro)} Tus datos se usan solo para este pedido.</p>
+    <p class="hint" style="margin:4px 0 14px">Retiro: ${esc(FOTO.retiro)}</p>
     <input class="hp" id="php" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="btn" id="pbtn" type="submit" ${CFG.APU_URL?"":"disabled"}>Hacer el pedido</button>
     <div id="pmsg" role="status"></div>
@@ -487,7 +487,7 @@ function viewImprimir(){
       const res=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});const j=await res.json();
       if(!j.ok)throw new Error(j.error||"Error");
       gc("pedido-enviado/"+prod(),"Pedido de fotocopias",1);
-      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>. Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p>
+      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>. Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p><p class="note">Si no ves el mail en unos minutos, revisá <b>Spam</b> o <b>Promociones</b> y marcalo como «No es spam»: así te llega bien el aviso de que tu pedido está listo.</p>
         <p>${payload.pago==="Transferencia"?"Recibimos tu comprobante y el pedido ya está iniciado.":"Te escribimos para coordinar el pago en efectivo."} Te avisamos por mail cuando esté listo para retirar.</p>
         <a class="btn ghost" href="#imprimir">Hacer otro pedido</a></div>`;
     }catch(err){say(/archivo|páginas|link|mail|nombre|whatsapp|comprobante/i.test(err.message)?err.message:"No pudimos enviar el pedido. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
