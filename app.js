@@ -175,7 +175,7 @@ function viewMateria(code){
   view.innerHTML=`${back("#apunteca","Apuntes")}
   <span class="code">${m.c}</span><h1>${esc(m.n)}</h1>
   <div class="frow" style="margin:8px 0 16px"><a class="btn" href="#subir/${m.c}">${ic(P.upload,' width="18" height="18"')} Subir un apunte</a><button class="btn ghost" id="favb" aria-pressed="${f}"><svg viewBox="0 0 24 24" width="18" height="18" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>${f?"Guardada":"Guardar"}</button></div>
-  ${RES&&m.c==="FAM-001"?`<a class="feat big resfeat" href="/imprimir/?p=${RES.id}"><span class="ico">${ic(P.print)}</span><div><span class="kick">Apunte impreso · Ingreso 2027</span><b>Reservá el apunte del Curso de Nivelación</b><small>Anillado y con tapas, ${pesos(RES.precio)}${RES.al_costo?" al costo":""}. Lo imprimimos en la librería de ABM.</small></div><span class="btn">Reservar</span></a>`:""}
+  ${RES&&m.c==="FAM-001"?`<a class="feat big resfeat" href="/imprimir/?p=${RES.id}"><span class="ico">${ic(P.print)}</span><div><span class="kick">Apunte impreso · Ingreso 2027</span><b>Reservá el apunte del Curso de Nivelación</b><small>Anillado y con tapas, ${pesos(RES.precio)}${RES.al_costo?" al costo":""}. Lo imprimimos en la Librería ABM.</small></div><span class="btn">Reservar</span></a>`:""}
   <div class="panel"><h2>Material</h2><div class="kinds">${TIPOS.map(([t,i,d])=>{const h=folderHref(m.c,t);return h?`<a class="kind" href="${h}" target="_blank" rel="noopener"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>${d}</small></span></a>`:`<div class="kind off"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>Todavía sin carpeta</small></span></div>`}).join("")}</div>
   ${!FOLD_OK||CFG.FOLDERS[m.c]||Object.keys(CFG.FOLDERS).some(k=>k.startsWith(m.c))?"":`<p class="hint">Esta materia todavía no tiene carpeta. Si tenés algo, <a href="#subir/${m.c}">subilo</a> y lo ordenamos.</p>`}</div>
   <div class="panel"><h2>Dónde se cursa</h2><ul class="uses">${uses}</ul>${eq?`<p class="hint" style="margin-top:12px">Equivale en otro plan a: ${eq}</p>`:""}</div>`;
@@ -354,7 +354,7 @@ async function renderPaginas(bytes,max,box){
 let FBUF=null,FNAME="";
 function viewImprimir(){
   const pre=FOTO.predefinidos;
-  view.innerHTML=`${back("#inicio","Inicio")}<h1>Fotocopias</h1><p class="lead">Cotizá tu apunte, mandanos el archivo y lo imprimimos en la librería de ABM.</p>
+  view.innerHTML=`${back("#inicio","Inicio")}<h1>Fotocopias</h1><p class="lead">Cotizá tu apunte, mandanos el archivo y lo imprimimos en la Librería ABM.</p>
   ${CFG.APU_URL?"":`<div class="note warn">El envío todavía no está activado en esta versión.</div>`}
   <form id="pform" novalidate>
   <fieldset class="panel opts"><legend class="sec">¿Qué querés imprimir?</legend>
@@ -629,7 +629,7 @@ function metaFor(tab,a,b){
   }
   if(tab==="agenda")return {title:"Agenda de FAMAF: inscripciones, exámenes y charlas · "+BASE,desc:"Fechas que te sirven en FAMAF-UNC: inscripciones, mesas de examen, curso de nivelación y charlas, siempre actualizadas por la Agrupación Bialet Massé.",path:"/agenda/",crumbs:[...crumb,["Agenda","/agenda/"]]};
   if(tab==="acerca")return {title:"Agrupación Bialet Massé (ABM) en FAMAF · Quiénes somos",desc:"Qué es la Apunteca de FAMAF y quién la arma: la Agrupación Bialet Massé (ABM), consejeros y estudiantes de la UNC.",path:"/acerca/",crumbs:[...crumb,["Acerca","/acerca/"]]};
-  if(tab==="imprimir")return {title:"Fotocopias de apuntes en FAMAF · "+BASE,desc:"Cotizá e imprimí tus apuntes en la librería de la Agrupación Bialet Massé: subís el PDF, elegís cómo lo querés y lo retirás. Apunte del Ingreso 2027 al costo.",path:"/imprimir/",crumbs:[...crumb,["Fotocopias","/imprimir/"]]};
+  if(tab==="imprimir")return {title:"Fotocopias de apuntes en FAMAF · "+BASE,desc:"Cotizá e imprimí tus apuntes en la Librería ABM, de la Agrupación Bialet Massé: subís el PDF, elegís cómo lo querés y lo retirás. Apunte del Ingreso 2027 al costo.",path:"/imprimir/",crumbs:[...crumb,["Fotocopias","/imprimir/"]]};
   if(tab==="sumate")return {title:"Sumate a la agrupación · Agrupación Bialet Massé en FAMAF",desc:"Sumate a la Agrupación Bialet Massé (ABM) de FAMAF: dejanos tus datos y contanos en qué te gustaría participar.",path:"/sumate/",crumbs:[...crumb,["Sumate","/sumate/"]]};
   return {title:"Subí un apunte · "+BASE,desc:home.desc,path:"/subir/",noindex:1};
 }

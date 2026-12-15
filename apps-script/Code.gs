@@ -300,7 +300,7 @@ function sumate_(d) {
 
 /* ================= FOTOCOPIAS: PEDIDOS =================
  * La web manda el pedido (archivo PDF o link de Drive, opciones y datos). Acá se recalcula el precio con los valores de
- * /data/fotocopias.json (el mismo archivo que usa la web), se guarda el archivo en Drive (carpeta "Pedidos fotocopias"),
+ * /data/fotocopias.json (el mismo archivo que usa la web), se guarda el archivo en Drive ("Pedidos fotocopias", ordenado en subcarpetas por mes y por día),
  * se anota en la pestaña 'Pedidos' de la planilla privada y se mandan dos mails: el aviso a ABM y la confirmación a quien pide.
  * Columna C (Estado): entra como 'Pedido iniciado' (transferencia con comprobante) o 'Presupuesto solicitado' (efectivo).
  * Después: En producción → Listo para retirar (avisa por mail a quien encargó) → Entregado. También: Cancelado.
@@ -367,8 +367,10 @@ function pedido_(d) {
   const total = unit * n;
   const sh = pedidosSheet_();
   const numero = 'F-' + Utilities.formatDate(new Date(), 'America/Argentina/Cordoba', 'yyMMdd') + '-' + (sh.getLastRow());
+  const tz = 'America/Argentina/Cordoba', ahora = new Date();          // Pedidos fotocopias / 2026-12 / 2026-12-15 / F-… · Nombre
   const base = folder_(DriveApp.getFolderById(ROOT_FOLDER), 'Pedidos fotocopias');
-  const dest = base.createFolder(numero + ' · ' + nombre);
+  const dia = folder_(folder_(base, Utilities.formatDate(ahora, tz, 'yyyy-MM')), Utilities.formatDate(ahora, tz, 'yyyy-MM-dd'));
+  const dest = dia.createFolder(numero + ' · ' + nombre);
   let archivo = '', detectadas = '', comp = '', impreso = '';
   if (d.archivo && d.archivo.data) {
     const bytes = Utilities.base64Decode(d.archivo.data);
