@@ -122,6 +122,7 @@ function crearCarpetas() {
 // Trigger instalable "Al editar": se dispara cuando el moderador cambia la columna Estado.
 function alEditar(e) {
   const sh = e.range.getSheet();
+  if (sh.getName() === 'Pedidos') return pedidoEstado_(e);
   if (sh.getName() !== 'Subidas' || e.range.getColumn() !== 2 || e.range.getRow() < 2) return;
   const estado = e.range.getValue();
   if (estado !== 'Aprobar' && estado !== 'Rechazar') return;
@@ -301,13 +302,14 @@ function sumate_(d) {
  * La web manda el pedido (archivo PDF o link de Drive, opciones y datos). Acá se recalcula el precio con los valores de
  * /data/fotocopias.json (el mismo archivo que usa la web), se guarda el archivo en Drive (carpeta "Pedidos fotocopias"),
  * se anota en la pestaña 'Pedidos' de la planilla privada y se mandan dos mails: el aviso a ABM y la confirmación a quien pide.
- * Columna C (Estado): Nuevo → Pago verificado → Impreso → Listo para retirar → Entregado (o Cancelado).
+ * Columna C (Estado): entra como 'Pedido iniciado' (transferencia con comprobante) o 'Presupuesto solicitado' (efectivo).
+ * Después: En producción → Listo para retirar (avisa por mail a quien encargó) → Entregado. También: Cancelado.
  */
 const FOTO_JSON = 'https://abmfamaf.github.io/data/fotocopias.json';
 const MAX_PDF = 30 * 1024 * 1024, MAX_COMP = 5 * 1024 * 1024;
-const ESTADOS_PEDIDO = ['Nuevo', 'Pago verificado', 'Impreso', 'Listo para retirar', 'Entregado', 'Cancelado'];
+const ESTADOS_PEDIDO = ['Presupuesto solicitado', 'Pedido iniciado', 'En producción', 'Listo para retirar', 'Entregado', 'Cancelado'];
 const COLS_PEDIDO = ['Fecha', 'N.º', 'Estado', 'Nombre', 'Mail', 'WhatsApp', 'Producto', 'Páginas', 'Páginas detectadas', 'Impresión',
-  'Por carilla', 'Terminación', 'Hojas', 'Ejemplares', 'Precio unitario', 'Total', 'Pago', 'Comprobante', 'Archivo', 'Carpeta'];
+  'Por carilla', 'Terminación', 'Hojas', 'Ejemplares', 'Precio unitario', 'Total', 'Pago', 'Comprobante', 'Archivo', 'Carpeta', 'Aviso de retiro'];
 
 function foto_() {
   const c = CacheService.getScriptCache(), k = 'foto_json';
@@ -331,9 +333,9 @@ function contarPaginasPdf_(blob) {                  // aproximado: cuenta objeto
 function pedidosSheet_() {
   const ss = ss_();
   let sh = ss.getSheetByName('Pedidos');
-  if (!sh) {
-    sh = ss.insertSheet('Pedidos'); sh.appendRow(COLS_PEDIDO); sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, COLS_PEDIDO.length).setFontWeight('bold');
+  if (!sh) { sh = ss.insertSheet('Pedidos'); sh.setFrozenRows(1); }
+  if (sh.getRange(1, COLS_PEDIDO.length).getValue() !== COLS_PEDIDO[COLS_PEDIDO.length - 1]) {   // crea o actualiza encabezados y lista de estados
+    sh.getRange(1, 1, 1, COLS_PEDIDO.length).setValues([COLS_PEDIDO]).setFontWeight('bold');
     sh.getRange('C2:C').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS_PEDIDO, true).build());
     sh.getRange('O2:P').setNumberFormat('$#,##0');
   }
@@ -344,8 +346,10 @@ function pedido_(d) {
   const nombre = clean_(d.nombre, 100), mail = clean_(d.mail, 120), wa = clean_(d.whatsapp, 30);
   if (nombre.length < 2) return json_({ ok: false, error: 'Falta tu nombre y apellido.' });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return json_({ ok: false, error: 'Revisá el mail.' });
+  if (wa.replace(/\D/g, '').length < 8) return json_({ ok: false, error: 'Revisá el WhatsApp.' });
   const n = Math.max(1, Math.min(50, parseInt(d.ejemplares, 10) || 1));
   const pago = d.pago === 'Efectivo' ? 'Efectivo' : 'Transferencia';
+  if (pago === 'Transferencia' && !(d.comprobante && d.comprobante.data)) return json_({ ok: false, error: 'Adjuntá el comprobante de la transferencia.' });
   const pre = (F.predefinidos || []).filter(function (x) { return x.id === d.producto; })[0];
   let producto, unit, pags = '', faz = '', pk = '', term = '', hojas = '';
   if (pre) { producto = pre.nombre; unit = pre.precio; }
@@ -376,7 +380,7 @@ function pedido_(d) {
     if (bytes.length > MAX_COMP) throw new Error('comprobante muy grande');
     comp = dest.createFile(Utilities.newBlob(bytes, mime, 'Comprobante ' + numero)).getUrl();
   }
-  sh.appendRow([new Date(), numero, 'Nuevo', nombre, mail, wa, producto, pags, detectadas, faz, pk, term, hojas, n, unit, total, pago, comp, archivo, dest.getUrl()]);
+  sh.appendRow([new Date(), numero, pago === 'Transferencia' ? 'Pedido iniciado' : 'Presupuesto solicitado', nombre, mail, wa, producto, pags, detectadas, faz, pk, term, hojas, n, unit, total, pago, comp, archivo, dest.getUrl()]);
   const $ = function (v) { return '$' + Math.round(v).toLocaleString('es-AR'); };
   const det = producto + (pags ? ' · ' + pags + ' páginas · ' + faz + (pk > 1 ? ' · ' + pk + ' por carilla' : '') + ' · ' + term : '') + ' · ' + n + ' ejemplar' + (n > 1 ? 'es' : '');
   MailApp.sendEmail(aviso_(), 'Fotocopias: pedido ' + numero + ' (' + $(total) + ')',
@@ -386,11 +390,25 @@ function pedido_(d) {
     (detectadas && pags && detectadas !== pags ? '\nOJO: el PDF parece tener ' + detectadas + ' páginas y declararon ' + pags + '.' : '') +
     '\n\nArchivos: ' + dest.getUrl() + '\nPlanilla: ' + ss_().getUrl(), { replyTo: mail });
   const pagoTxt = pago === 'Transferencia'
-    ? (comp ? 'Recibimos tu comprobante: lo verificamos y lo mandamos a imprimir.'
-            : 'Para que lo imprimamos, transferí ' + $(total) + ' al alias ' + F.pago.alias + ' (titular: ' + F.pago.titular + ') y respondé este mail con el comprobante.')
-    : 'Te vamos a escribir para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado.';
+    ? 'Recibimos tu comprobante: tu pedido ya está iniciado y te avisamos por mail cuando esté listo para retirar.'
+    : 'Te vamos a escribir para coordinar el pago en efectivo. Lo imprimimos cuando esté pagado y te avisamos por mail cuando esté listo para retirar.';
   MailApp.sendEmail(mail, 'Tu pedido de fotocopias ' + numero + ' · ABM FAMAF',
     'Hola, ' + nombre.split(' ')[0] + ':\n\nRecibimos tu pedido de fotocopias.\n\nN.º de pedido: ' + numero + '\nDetalle: ' + det + '\nTotal: ' + $(total) +
     '\n\n' + pagoTxt + '\n\nRetiro: ' + F.retiro + '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
   return json_({ ok: true, numero: numero, total: total });
+}
+
+// Al poner un pedido en 'Listo para retirar' se avisa por mail a quien lo encargó (una sola vez: queda la fecha en 'Aviso de retiro').
+function pedidoEstado_(e) {
+  if (e.range.getColumn() !== 3 || e.range.getRow() < 2 || e.range.getNumRows() > 1) return;
+  if (e.range.getValue() !== 'Listo para retirar') return;
+  const sh = e.range.getSheet(), row = e.range.getRow();
+  const r = sh.getRange(row, 1, 1, COLS_PEDIDO.length).getValues()[0];
+  const numero = r[1], nombre = String(r[3]), mail = String(r[4]), producto = r[6], total = r[15], avisado = r[20];
+  if (avisado || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return;
+  MailApp.sendEmail(mail, 'Tu pedido ' + numero + ' está listo para retirar · ABM FAMAF',
+    'Hola, ' + nombre.split(' ')[0] + ':\n\nTu pedido de fotocopias ' + numero + ' (' + producto + ') ya está listo para retirar.' +
+    (total ? '\nTotal: $' + Math.round(total).toLocaleString('es-AR') : '') + '\n\nPara coordinar el día y el lugar de retiro, respondé este mail.' +
+    '\n\nCualquier duda, respondé este mail.\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
+  sh.getRange(row, 21).setValue(new Date());
 }
