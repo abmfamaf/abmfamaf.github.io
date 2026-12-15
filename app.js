@@ -313,8 +313,10 @@ const FOTO={
 }
 ;
 const pesos=n=>"$"+Math.round(n).toLocaleString("es-AR");
-function cotizar(p,faz,k,anillar){
-  const I=FOTO.insumos,c=Math.ceil(p/k),h=faz===2?Math.ceil(c/2):c;
+/* portada: la primera página va sola, en tamaño completo (y en doble faz, con el dorso en blanco) */
+function cotizar(p,faz,k,anillar,portada){
+  const I=FOTO.insumos,port=!!portada&&p>1,resto=port?Math.ceil((p-1)/k):Math.ceil(p/k),c=resto+(port?1:0);
+  const h=port?1+(faz===2?Math.ceil(resto/2):resto):(faz===2?Math.ceil(c/2):c);
   let costo=c*I.copia_bn+h*I.hoja_a4,tomos=1,esp=[];
   if(anillar){tomos=Math.ceil(h/FOTO.max_hojas_tomo);const b=Math.floor(h/tomos),r=h%tomos;
     for(let i=0;i<tomos;i++){const ht=b+(i<r?1:0),e=FOTO.espirales.find(x=>ht<=x[0]);costo+=e[2]+2*I.tapa;esp.push(e[1])}}
@@ -322,13 +324,34 @@ function cotizar(p,faz,k,anillar){
   return {carillas:c,hojas:h,tomos,espirales:esp,costo,precio:Math.round(costo*t[2]/FOTO.redondeo)*FOTO.redondeo};
 }
 const RES=FOTO.predefinidos.find(x=>x.id==="ingreso-2027");
-let PDFJS=null;
-async function contarPaginas(f){
-  try{
-    if(!PDFJS){PDFJS=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs");PDFJS.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs"}
-    const doc=await PDFJS.getDocument({data:await f.arrayBuffer()}).promise;const n=doc.numPages;doc.destroy();return n;
-  }catch(e){return 0}
+const PDFJS_URL="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/";
+const PDFLIB_URL="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+let PDFJS=null,PDFLIBP=null;
+async function pdfjs(){if(!PDFJS){PDFJS=await import(PDFJS_URL+"pdf.min.mjs");PDFJS.GlobalWorkerOptions.workerSrc=PDFJS_URL+"pdf.worker.min.mjs"}return PDFJS}
+function pdflib(){if(!PDFLIBP)PDFLIBP=new Promise((res,rej)=>{if(window.PDFLib)return res(window.PDFLib);const s=document.createElement("script");s.src=PDFLIB_URL;s.onload=()=>res(window.PDFLib);s.onerror=rej;document.head.appendChild(s)});return PDFLIBP}
+async function contarPaginas(buf){try{const J=await pdfjs();const doc=await J.getDocument({data:buf.slice(0)}).promise;const n=doc.numPages;doc.destroy();return n}catch(e){return 0}}
+/* arma el PDF "como se imprime": k páginas por carilla en A4, portada aparte si se pide. lim = cuántas carillas armar (vista previa) */
+async function imponer(buf,k,faz,portada,lim){
+  const L=await pdflib(),src=await L.PDFDocument.load(buf,{ignoreEncryption:true}),out=await L.PDFDocument.create();
+  const n=src.getPageCount(),A4=[595.28,841.89],M=12;
+  const sheet=(kk)=>kk===2?[A4[1],A4[0]]:A4;
+  const cells=(kk,W,H)=>kk===1?[[M,M,W-2*M,H-2*M]]:kk===2?[[M,M,W/2-1.5*M,H-2*M].map((v,i)=>v),[W/2+M/2,M,W/2-1.5*M,H-2*M]]
+    :[[M,H/2+M/2,W/2-1.5*M,H/2-1.5*M],[W/2+M/2,H/2+M/2,W/2-1.5*M,H/2-1.5*M],[M,M,W/2-1.5*M,H/2-1.5*M],[W/2+M/2,M,W/2-1.5*M,H/2-1.5*M]];
+  const put=(pg,emb,[x,y,w,h])=>{const s=Math.min(w/emb.width,h/emb.height),dw=emb.width*s,dh=emb.height*s;pg.drawPage(emb,{x:x+(w-dw)/2,y:y+(h-dh)/2,width:dw,height:dh})};
+  let i=0,hechas=0;const port=portada&&n>1;
+  const need=lim?Math.min(n,(port?1:0)+lim*k):n,emb=await out.embedPages(src.getPages().slice(0,need));
+  if(port){const pg=out.addPage(A4);put(pg,emb[0],cells(1,...A4)[0]);i=1;hechas++;if(faz===2)out.addPage(A4)}
+  while(i<need&&(!lim||hechas<lim)){const [W,H]=sheet(k),pg=out.addPage([W,H]);for(const c of cells(k,W,H)){if(i>=need)break;put(pg,emb[i++],c)}hechas++}
+  return {bytes:await out.save(),total:n};
 }
+async function renderPaginas(bytes,max,box){
+  const J=await pdfjs(),doc=await J.getDocument({data:bytes.slice(0)}).promise,n=Math.min(doc.numPages,max);
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),sc=260/Math.max(vp.width,vp.height),v2=pg.getViewport({scale:sc*(window.devicePixelRatio||1)});
+    const cv=document.createElement("canvas");cv.width=v2.width;cv.height=v2.height;cv.style.width=Math.round(vp.width*sc)+"px";cv.style.height=Math.round(vp.height*sc)+"px";
+    await pg.render({canvasContext:cv.getContext("2d"),viewport:v2}).promise;const f=document.createElement("figure");f.appendChild(cv);box.appendChild(f)}
+  doc.destroy();return n;
+}
+let FBUF=null,FNAME="";
 function viewImprimir(){
   const pre=FOTO.predefinidos;
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Fotocopias</h1><p class="lead">Cotizá tu apunte, mandanos el archivo y lo imprimimos en la librería de ABM.</p>
@@ -338,16 +361,19 @@ function viewImprimir(){
     ${pre.map(x=>`<label class="opt"><input type="radio" name="prod" value="${esc(x.id)}"><span class="ob"><b>${esc(x.nombre)}</b><small>${esc(x.detalle)}</small><span class="op">${pesos(x.precio)}${x.al_costo?` <em>al costo</em>`:""}</span></span></label>`).join("")}
     <label class="opt"><input type="radio" name="prod" value="propio" checked><span class="ob"><b>Tu propio archivo</b><small>Subí un PDF y elegí cómo lo imprimimos</small><span class="op" id="opp">Cotizá abajo</span></span></label>
   </fieldset>
+  <div class="panel" id="ppre" hidden><h2 class="sec" style="margin:0 0 12px">Así viene</h2><div class="pview"><figure class="cov"><img src="/img/caratula-ingreso-2027.webp" alt="Tapa del Apunte del Ingreso 2027" width="420" height="594" loading="lazy"></figure></div></div>
   <div class="panel" id="ppropio">
-    <div class="f"><label for="pfile">Archivo PDF (hasta 30 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos. Si pesa más de 30 MB, pegá abajo un link de Drive.</div></div>
+    <div class="f"><label for="pfile">Archivo PDF (hasta 20 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos y te mostramos cómo queda. Si pesa más de 20 MB, pegá abajo un link de Drive.</div></div>
     <div class="f"><label for="plink">O un link de Drive (opcional)</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"></div>
-    <div class="f"><label for="ppag">Páginas del archivo</label><input id="ppag" type="number" style="max-width:160px" min="1" max="5000" step="1" inputmode="numeric" required></div>
+    <div class="f"><label for="ppag">Páginas del archivo</label><input id="ppag" type="number" min="1" max="5000" step="1" inputmode="numeric" required style="max-width:160px"></div>
     <div class="f"><label id="pfl">Impresión</label><div class="chips" role="radiogroup" aria-labelledby="pfl">
       <label class="chip"><input type="radio" name="pfaz" value="2" checked> Doble faz</label><label class="chip"><input type="radio" name="pfaz" value="1"> Simple faz</label></div></div>
     <div class="f"><label id="pkl">Páginas por carilla</label><div class="chips" role="radiogroup" aria-labelledby="pkl">
       <label class="chip"><input type="radio" name="pk" value="1" checked> 1 (normal)</label><label class="chip"><input type="radio" name="pk" value="2"> 2 por carilla</label><label class="chip"><input type="radio" name="pk" value="4"> 4 por carilla</label></div><div class="hint">Con 2 o 4 por carilla el texto sale más chico y el apunte, más barato.</div></div>
+    <div class="f" id="pportf"><label style="font-weight:500;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="pport" style="margin-top:4px"> <span><b>Portada aparte</b>: la primera página va sola y en tamaño completo<span id="pporth"></span>.</span></label></div>
     <div class="f"><label id="pal">Terminación</label><div class="chips" role="radiogroup" aria-labelledby="pal">
       <label class="chip"><input type="radio" name="panil" value="1" checked> Anillado con tapas</label><label class="chip"><input type="radio" name="panil" value="0"> Hojas sueltas</label></div></div>
+    <div id="pprev" hidden><div class="sec" style="margin:4px 0 10px">Vista previa <span class="hint" style="display:inline;letter-spacing:0;text-transform:none" id="pprevh"></span></div><div class="pview" id="pprevbox"></div></div>
   </div>
   <div class="panel">
     <div class="f"><label for="pcant">Ejemplares</label><input id="pcant" type="number" min="1" max="50" value="1" inputmode="numeric" style="max-width:120px"></div>
@@ -368,56 +394,78 @@ function viewImprimir(){
     <div id="pmsg" role="status"></div>
   </div>
   </form>`;
+  FBUF=null;FNAME="";
   const R=n=>document.querySelector(`input[name=${n}]:checked`),prod=()=>R("prod").value,propio=()=>prod()==="propio";
+  const opts=()=>({faz:+R("pfaz").value,k:+R("pk").value,port:$("#pport").checked&&(+R("pk").value>1||R("pfaz").value==="2")});
   const calc=()=>{
     const n=Math.max(1,Math.min(50,parseInt($("#pcant").value)||1));
     if(!propio()){const x=pre.find(y=>y.id===prod());return {unit:x.precio,n,txt:`${esc(x.nombre)}${x.al_costo?" · al costo":""}`}}
-    const p=parseInt($("#ppag").value)||0;if(p<1)return null;
-    const q=cotizar(p,+R("pfaz").value,+R("pk").value,R("panil").value==="1");
-    const det=[`${p} páginas`,`${q.carillas} carillas`,`${q.hojas} hojas`,R("pfaz").value==="2"?"doble faz":"simple faz"];
-    if(+R("pk").value>1)det.push(R("pk").value+" por carilla");
+    const p=parseInt($("#ppag").value)||0;if(p<1)return null;const o=opts();
+    const q=cotizar(p,o.faz,o.k,R("panil").value==="1",o.port);
+    const det=[`${p} páginas`,`${q.carillas} carillas`,`${q.hojas} hojas`,o.faz===2?"doble faz":"simple faz"];
+    if(o.k>1)det.push(o.k+" por carilla");if(o.port&&p>1)det.push("portada aparte");
     det.push(q.espirales.length?(q.tomos>1?`${q.tomos} tomos anillados`:"anillado "+q.espirales[0]):"hojas sueltas");
     return {unit:q.precio,n,q,txt:det.join(" · ")};
   };
+  let pv=0;
+  const preview=async()=>{
+    const box=$("#pprevbox"),wrap=$("#pprev");if(!FBUF||!propio()){wrap.hidden=true;return}
+    const id=++pv,o=opts();wrap.hidden=false;$("#pprevh").textContent="· armando…";
+    try{
+      const {bytes,total}=await imponer(FBUF,o.k,o.faz,o.port,4);if(id!==pv)return;
+      const tmp=document.createElement("div"),n=await renderPaginas(bytes,5,tmp);if(id!==pv)return;box.replaceChildren(...tmp.children);
+      const port=o.port&&total>1,off=port&&o.faz===2?1:0;
+      [...box.children].forEach((f,i)=>{const c=document.createElement("figcaption");
+        c.textContent=port&&i===0?"Portada":off&&i===1?"Dorso de la portada (en blanco)":`Carilla ${i+1-off}`+(o.faz===2?((i-(port?2:0))%2?" · dorso":" · frente"):"");f.appendChild(c)});
+      $("#pprevh").textContent=`· así arrancan tus ${total} páginas`;
+    }catch(e){if(id===pv){box.innerHTML="";$("#pprevh").textContent="· no pudimos armar la vista previa de este PDF, pero el pedido se puede hacer igual."}}
+  };
   const paint=()=>{
-    $("#ppropio").hidden=!propio();const r=calc(),box=$("#pquote");
+    $("#ppropio").hidden=!propio();$("#ppre").hidden=propio()||prod()!=="ingreso-2027";
+    const o=opts();$("#pportf").hidden=!(o.k>1||o.faz===2);$("#pporth").textContent=R("pfaz").value==="2"?", con el dorso en blanco":"";
+    const r=calc(),box=$("#pquote");
     if(!r){box.innerHTML=`<p class="hint" style="margin:0">Subí el PDF o poné la cantidad de páginas para ver el precio.</p>`;$("#opp").textContent="Cotizá abajo";return}
     if(propio())$("#opp").textContent=pesos(r.unit)+" por ejemplar";
     box.innerHTML=`<div class="qrow"><span>${r.txt}</span></div><div class="qtot"><span>${r.n>1?`${r.n} × ${pesos(r.unit)}`:"Total"}</span><b>${pesos(r.unit*r.n)}</b></div>${r.q&&r.q.tomos>1?`<p class="hint" style="margin:6px 0 0">Pasa las ${FOTO.max_hojas_tomo} hojas por tomo, así que lo dividimos en ${r.q.tomos} tomos.</p>`:""}`;
   };
-  $("#pform").addEventListener("input",paint);$("#pform").addEventListener("change",e=>{
+  $("#pform").addEventListener("input",e=>{paint();if(e.target.id==="ppag")return});
+  $("#pform").addEventListener("change",e=>{
     if(e.target.name==="ppago"){const t=R("ppago").value==="Transferencia";$("#ptrans").hidden=!t;$("#pefec").hidden=t}
-    paint()});
-  $("#pfile").onchange=async()=>{const f=$("#pfile").files[0],h=$("#pfh");if(!f)return;
-    if(f.size>30*1024*1024){h.textContent="Pesa más de 30 MB: subilo a Drive y pegá el link abajo.";return}
-    h.textContent="Contando páginas…";const n=await contarPaginas(f);
-    if(n){$("#ppag").value=n;h.textContent=`${f.name}: ${n} páginas.`}else h.textContent="No pudimos contar las páginas: escribí la cantidad abajo.";paint()};
+    paint();if(["pfaz","pk","prod"].includes(e.target.name)||e.target.id==="pport")preview()});
+  $("#pfile").onchange=async()=>{const f=$("#pfile").files[0],h=$("#pfh");FBUF=null;FNAME="";preview();if(!f)return;
+    if(f.size>20*1024*1024){h.textContent="Pesa más de 20 MB: subilo a Drive y pegá el link abajo.";return}
+    h.textContent="Leyendo el PDF…";const buf=new Uint8Array(await f.arrayBuffer());const n=await contarPaginas(buf);
+    if(n){FBUF=buf;FNAME=f.name;$("#ppag").value=n;h.textContent=`${f.name}: ${n} páginas.`}else h.textContent="No pudimos leer el PDF: escribí la cantidad de páginas abajo.";paint();preview()};
   const qp=new URLSearchParams(location.search).get("p"),qi=qp&&document.querySelector(`input[name=prod][value="${CSS.escape(qp)}"]`);if(qi)qi.checked=true;
   paint();
   $("#pform").onsubmit=async e=>{
     e.preventDefault();if(sending)return;
     const msg=$("#pmsg"),say=(t,c)=>{msg.className="msg "+c;msg.textContent=t};
-    const v=id=>$("#"+id).value.trim(),r=calc(),f=$("#pfile").files[0],comp=$("#pcomp").files[0],link=v("plink");
+    const v=id=>$("#"+id).value.trim(),r=calc(),f=$("#pfile").files[0],comp=$("#pcomp").files[0],link=v("plink"),o=opts();
     if(!r)return say("Falta la cantidad de páginas.","err");
     if(propio()&&!f&&!/^https:\/\/(drive|docs)\.google\.com\//.test(link))return say("Subí el PDF o pegá un link de Drive.","err");
-    if(f&&f.size>30*1024*1024)return say("El PDF pasa los 30 MB: usá un link de Drive.","err");
+    if(f&&f.size>20*1024*1024)return say("El PDF pasa los 20 MB: usá un link de Drive.","err");
     if(comp&&comp.size>5*1024*1024)return say("El comprobante pasa los 5 MB.","err");
     if(v("pnom").length<2)return say("Falta tu nombre y apellido.","err");
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("pmail")))return say("Revisá el mail.","err");
     if(v("pwa").replace(/\D/g,"").length<8)return say("Revisá el WhatsApp.","err");
     if(R("ppago").value==="Transferencia"&&!comp)return say("Adjuntá el comprobante de la transferencia.","err");
     if($("#php").value)return;
-    sending=true;$("#pbtn").disabled=true;say(f?"Subiendo el archivo…":"Enviando…","ok");
+    sending=true;$("#pbtn").disabled=true;
     try{
-      const toB64=x=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(x)});
-      const payload={accion:"pedido",producto:prod(),paginas:propio()?parseInt(v("ppag")):0,faz:+R("pfaz").value,por_carilla:+R("pk").value,anillado:R("panil").value==="1",
+      const toB64=x=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(x instanceof Blob?x:new Blob([x]))});
+      let imp=null;
+      if(propio()&&FBUF&&(o.k>1||o.port)){say("Armando el archivo para imprimir…","ok");
+        try{const {bytes}=await imponer(FBUF,o.k,o.faz,o.port,0);imp={nombre:FNAME.replace(/\.pdf$/i,"")+` (para imprimir, ${o.k} por carilla${o.port?", portada aparte":""}).pdf`,mime:"application/pdf",data:await toB64(bytes)}}catch(_){imp=null}}
+      say(f?"Subiendo los archivos…":"Enviando…","ok");
+      const payload={accion:"pedido",producto:prod(),paginas:propio()?parseInt(v("ppag")):0,faz:o.faz,por_carilla:o.k,portada:o.port,anillado:R("panil").value==="1",
         ejemplares:r.n,precio_web:r.unit*r.n,nombre:v("pnom"),mail:v("pmail"),whatsapp:v("pwa"),pago:R("ppago").value,link:propio()?link:"",
-        archivo:propio()&&f?{nombre:f.name,mime:"application/pdf",data:await toB64(f)}:null,
+        archivo:propio()&&f?{nombre:f.name,mime:"application/pdf",data:await toB64(f)}:null,impuesto:propio()?imp:null,
         comprobante:R("ppago").value==="Transferencia"&&comp?{nombre:comp.name,mime:comp.type,data:await toB64(comp)}:null};
       const res=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});const j=await res.json();
       if(!j.ok)throw new Error(j.error||"Error");
       gc("pedido-enviado/"+prod(),"Pedido de fotocopias",1);
-      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>. Te mandamos el detalle a <b>${esc(v("pmail")||payload.mail)}</b>.</p>
+      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>. Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p>
         <p>${payload.pago==="Transferencia"?"Recibimos tu comprobante y el pedido ya está iniciado.":"Te escribimos para coordinar el pago en efectivo."} Te avisamos por mail cuando esté listo para retirar.</p>
         <a class="btn ghost" href="#imprimir">Hacer otro pedido</a></div>`;
     }catch(err){say(/archivo|páginas|link|mail|nombre|whatsapp|comprobante/i.test(err.message)?err.message:"No pudimos enviar el pedido. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
