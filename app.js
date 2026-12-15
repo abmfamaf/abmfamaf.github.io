@@ -495,7 +495,9 @@ let AG=null,AGERR=false,HROT=0;
 const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const okUrl=u=>/^https:\/\//i.test(u||"")?u:"";
-function novHTML(list){return list.map(n=>`<div class="novc"><div class="em">${ic(P.bell)}</div><div><b>${esc(n.t)}</b>${n.x?`<p>${esc(n.x)}</p>`:""}${okUrl(n.u)?`<a class="btn sm" href="${esc(okUrl(n.u))}" target="_blank" rel="noopener">${esc(n.b||"Ver más")}</a>`:""}</div></div>`).join("")}
+/* links de la propia web: navegación interna; los demás, en pestaña nueva */
+const lnk=u=>{try{const x=new URL(u,location.href);if(x.origin===location.origin||x.origin===SITE)return `href="${esc(x.pathname+x.search+x.hash)}"`}catch(_){}return `href="${esc(u)}" target="_blank" rel="noopener"`};
+function novHTML(list){return list.map(n=>`<div class="novc"><div class="em">${ic(P.bell)}</div><div><b>${esc(n.t)}</b>${n.x?`<p>${esc(n.x)}</p>`:""}${okUrl(n.u)?`<a class="btn sm" ${lnk(okUrl(n.u))}>${esc(n.b||"Ver más")}</a>`:""}</div></div>`).join("")}
 function calLink(e){
   const f=e.f.replace(/-/g,"");let dates=f+"/"+f;
   if(e.ff){const [y,m,d]=e.ff.split("-").map(Number),n=new Date(Date.UTC(y,m-1,d+1));dates=f+"/"+n.toISOString().slice(0,10).replace(/-/g,"")}
@@ -504,7 +506,7 @@ function calLink(e){
 }
 const rango=e=>{const a=e.f.split("-").map(Number),b=e.ff.split("-").map(Number);return `Del ${a[2]} ${a[1]===b[1]?"":MESES[a[1]-1]+" "}al ${b[2]} ${MESES[b[1]-1]}`};
 const evHTML=e=>{const [y,m,d]=e.f.split("-").map(Number),dt=new Date(y,m-1,d);
-  return `<div class="ev${e.p===1?" fix":""}"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta">${e.p===1?`<span class="tag">Destacado</span>`:""}<span>${e.ff?rango(e):DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a href="${esc(okUrl(e.u))}" target="_blank" rel="noopener">Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
+  return `<div class="ev${e.p===1?" fix":""}"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta">${e.p===1?`<span class="tag">Destacado</span>`:""}<span>${e.ff?rango(e):DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a ${lnk(okUrl(e.u))}>Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
 function viewAgenda(){
   let body;
   if(AGERR||!CFG.APU_URL)body=`<div class="empty"><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
