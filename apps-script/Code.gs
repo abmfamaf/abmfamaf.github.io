@@ -1,5 +1,5 @@
 /**
- * Apunteca FaMAF · ABM — backend (Google Apps Script)
+ * Apunteca FAMAF · ABM — backend (Google Apps Script)
  * Instalación: ver README.md. Ya viene con la carpeta y la web cargadas: solo hay que correr instalar() una vez.
  * Cada vez que cambies este código: Implementar → Gestionar implementaciones → Nueva versión.
  */
@@ -20,7 +20,7 @@ const COLS = ['Fecha','Estado','Código','Materia','Carrera','Año','Tipo','Mail
 function ss_() {
   const p = PropertiesService.getScriptProperties();
   let id = p.getProperty('SHEET_ID');
-  if (!id) { const n = SpreadsheetApp.create('Apunteca FaMAF - Subidas (privada)'); id = n.getId(); p.setProperty('SHEET_ID', id); }
+  if (!id) { const n = SpreadsheetApp.create('Apunteca FAMAF - Subidas (privada)'); id = n.getId(); p.setProperty('SHEET_ID', id); }
   return SpreadsheetApp.openById(id);
 }
 function aviso_() { return AVISO_A.indexOf('@') > 0 ? AVISO_A : Session.getEffectiveUser().getEmail(); }
@@ -167,7 +167,7 @@ function agendaSs_() {
 function crearAgenda() {
   const p = PropertiesService.getScriptProperties();
   if (p.getProperty('AGENDA_ID')) { Logger.log('Ya existe: ' + agendaSs_().getUrl()); return; }
-  const ss = SpreadsheetApp.create('Agenda y novedades FaMAF (editar acá)');
+  const ss = SpreadsheetApp.create('Agenda y novedades FAMAF (editar acá)');
   p.setProperty('AGENDA_ID', ss.getId());
   const si = SpreadsheetApp.newDataValidation().requireValueInList(['Sí', 'No'], true).build();
   const ev = ss.getSheets()[0]; ev.setName('Eventos');
@@ -177,7 +177,7 @@ function crearAgenda() {
   ev.getRange('B2:B500').setNumberFormat('dd/MM/yyyy').setDataValidation(SpreadsheetApp.newDataValidation().requireDate().build());
   ev.getRange('G2:G500').setNumberFormat('dd/MM/yyyy');
   ev.getRange('F2:F500').setDataValidation(si);
-  ev.appendRow(['Charla de bienvenida a ingresantes (EJEMPLO, borrar)', new Date(), '18:00', 'FaMAF', '', 'No', '']);
+  ev.appendRow(['Charla de bienvenida a ingresantes (EJEMPLO, borrar)', new Date(), '18:00', 'FAMAF', '', 'No', '']);
   ev.getRange('A1').setNote('Nombre del evento.');
   ev.getRange('B1').setNote('Fecha del evento. Los eventos pasados se ocultan solos.');
   ev.getRange('C1').setNote('Hora, escrita así: 18:00 (opcional).');
@@ -188,7 +188,7 @@ function crearAgenda() {
   nv.appendRow(['Título', 'Texto', 'Link', 'Texto del botón', 'Emoji', '¿Destacado?', '¿Mostrar?', 'Mostrar desde', 'Mostrar hasta']);
   nv.getRange('F2:G500').setDataValidation(si);
   nv.getRange('H2:I500').setNumberFormat('dd/MM/yyyy');
-  nv.appendRow(['Bienvenidos a la Apunteca (EJEMPLO, borrar)', 'Acá vas a encontrar apuntes, parciales y planes de FaMAF.', '', '', '📚', 'No', 'No', '', '']);
+  nv.appendRow(['Bienvenidos a la Apunteca (EJEMPLO, borrar)', 'Acá vas a encontrar apuntes, parciales y planes de FAMAF.', '', '', '📚', 'No', 'No', '', '']);
   nv.getRange('F1').setNote('Sí = aparece arriba, en la pantalla de Apuntes.');
   [ev, nv].forEach(function (s) { s.setFrozenRows(1); s.getRange(1, 1, 1, s.getLastColumn()).setFontWeight('bold'); });
   Logger.log('Planilla de agenda: ' + ss.getUrl());
@@ -292,6 +292,6 @@ function sumate_(d) {
   const cuerpo = 'Alguien quiere sumarse a la agrupación:\n\n' +
     'Nombre: ' + nombre + '\nWhatsApp: ' + wa + '\nMail: ' + mail + '\nAño: ' + anio + '\nCarrera: ' + car + '\n' +
     'Quiere participar en: ' + part + '\nTiempo: ' + tiempo + '\nMensaje: ' + (msg || '-') + '\n\nPlanilla: ' + ss.getUrl();
-  MailApp.sendEmail(aviso_(), 'ABM FaMAF: ' + nombre + ' quiere sumarse', cuerpo, { replyTo: mail });
+  MailApp.sendEmail(aviso_(), 'ABM FAMAF: ' + nombre + ' quiere sumarse', cuerpo, { replyTo: mail });
   return json_({ ok: true });
 }

@@ -62,9 +62,9 @@ Web estática para GitHub Pages (un solo `index.html`, sin servidor ni base de d
 - Planes relevados de famaf.unc.edu.ar (dic 2026). Pendiente: materias del Plan 2013 de Astronomía y correlatividades del Plan 2023 de Computación y Analista (aprobado, de futura implementación; las correlatividades se aprueban en un acto aparte).
 
 ### Agenda y novedades
-En Apps Script correr `crearAgenda()` una vez (crea la planilla "Agenda y novedades FaMAF"). Cargar eventos en la pestaña Eventos y avisos en Novedades; la web los muestra sola (demora hasta 5 min). Después de pegar el código nuevo: Implementar > Gestionar implementaciones > Nueva versión.
+En Apps Script correr `crearAgenda()` una vez (crea la planilla "Agenda y novedades FAMAF"). Cargar eventos en la pestaña Eventos y avisos en Novedades; la web los muestra sola (demora hasta 5 min). Después de pegar el código nuevo: Implementar > Gestionar implementaciones > Nueva versión.
 
 ### Diseño
-- Portada con logo ABM FaMAF, barra superior con logo ABM·UNC, botón "Subir apunte" siempre visible y botón "← volver" en cada página.
+- Portada con logo ABM FAMAF, barra superior con logo ABM·UNC, botón "Subir apunte" siempre visible y botón "← volver" en cada página.
 - Paleta sobre #1A409E, con modo claro y oscuro (automático según el dispositivo, con interruptor).
 - Los logos van embebidos en `index.html` (no hay que subir imágenes aparte).
