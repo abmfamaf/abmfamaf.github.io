@@ -149,6 +149,7 @@ function viewApunteca(){
     $("#ffav").setAttribute("aria-pressed",F.fav);$("#ffavn").textContent=favs.size;
     const r=results();
     $("#count").textContent=r.length+(r.length===1?" materia":" materias");
+    clearTimeout(window.__nr);if(!r.length&&F.q&&F.q.length>2){const q=F.q.toLowerCase();window.__nr=setTimeout(()=>gc("busqueda-sin-resultados/"+q,"Sin resultados: "+q,1),1500)}
     $("#list").innerHTML=r.length?r.map(cardHTML).join(""):F.fav&&!favs.size?`<div class="empty" style="grid-column:1/-1"><b>Todavía no guardaste materias.</b><p class="lead" style="margin:6px auto 0">Tocá la estrella de una materia y la vas a tener siempre a mano acá y en el inicio.</p></div>`:`<div class="empty" style="grid-column:1/-1"><b>No encontramos esa materia.</b><p class="lead" style="margin:6px auto 12px">Probá con menos palabras, sacá algún filtro, o buscá por sigla (por ejemplo “ayed”).</p><button class="btn ghost" id="clear2">Limpiar filtros</button></div>`;
     const c2=$("#clear2");if(c2)c2.onclick=clear;
   }
@@ -239,7 +240,7 @@ function viewSumate(){
       const r=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});
       const j=await r.json();
       if(!j.ok)throw new Error(j.error||"Error");
-      $("#sform").reset();say("¡Gracias por sumarte! Recibimos tus datos y te escribimos pronto por WhatsApp.","ok");
+      gc("sumate-enviado","Sumate enviado",1);$("#sform").reset();say("¡Gracias por sumarte! Recibimos tus datos y te escribimos pronto por WhatsApp.","ok");
     }catch(err){say("No pudimos enviarlo. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
     sending=false;$("#ubtn").disabled=!CFG.APU_URL;
   };
@@ -287,7 +288,7 @@ function viewSubir(code){
       const r=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});
       const j=await r.json();
       if(!j.ok)throw new Error(j.error||"Error");
-      $("#form").reset();fillMat();say("¡Listo! Lo recibimos y lo revisamos pronto. Gracias por sumar.","ok");
+      gc("apunte-subido/"+mc,"Apunte subido · "+mc,1);$("#form").reset();fillMat();say("¡Listo! Lo recibimos y lo revisamos pronto. Gracias por sumar.","ok");
     }catch(err){say("No pudimos enviarlo. Probá de nuevo en un rato o escribinos por Instagram.","err")}
     sending=false;$("#sbtn").disabled=!CFG.APU_URL;
   };
@@ -303,7 +304,8 @@ function viewAcerca(){
   <section><h2>Si estás en el ingreso</h2><p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>. En el <a href="#apunteca/FAM-001">Curso de Nivelación</a> tenés material para arrancar.</p></section>
   <section><h2>Material de la comunidad</h2><p>Casi todo el material lo aportan estudiantes. Lo recopilamos y lo ordenamos por materia y tipo; el mérito es de quienes lo hicieron. <small class="hint">Parte viene de <a href="https://github.com/FAMAF-resources" target="_blank" rel="noopener">FAMAF-resources</a> (licencia MIT).</small></p></section>
   <section><h2>Tipografía</h2><p>Los títulos usan <a href="https://pampatype.com/reforma" target="_blank" rel="noopener">Reforma</a>, la tipografía que la UNC encargó a PampaType (diseño de Alejandro Lo Celso) por el centenario de la Reforma Universitaria. Licencia <a href="https://creativecommons.org/licenses/by-nd/4.0/deed.es" target="_blank" rel="noopener">CC BY-ND 4.0</a>.</p></section>
-  <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación tiene dos planes en transición y Astronomía también. Si ves algo mal, avisanos.</p></section>
+  <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación y Analista se cursan con el Plan 2002 (el Plan 2023 está aprobado pero todavía no se implementa) y Astronomía tiene dos planes en transición. Si ves algo mal, avisanos.</p></section>
+  <section><h2>Estadísticas</h2><p>Contamos visitas de forma anónima con <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>, sin cookies ni datos personales, para saber qué materias se usan más y dónde falta material.</p></section>
   </div>
   <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FaMAF" width="737" height="261"></div><h2>Encontranos</h2>
   <a class="row" href="${SUMATE}"><span><b>Sumate a la agrupación</b><small>Dejanos tus datos y te contamos cómo participar</small></span>${ic(P.next,' class="arr"')}</a>
@@ -464,8 +466,10 @@ function route(){
   else TABS[tab]();
   setMeta(nf?{title:"Página no encontrada · "+BASE,desc:metaFor("inicio").desc,path:location.pathname,noindex:1}:metaFor(tab,a,b));
   scrollTo(0,0);
+  if(window.__routed)gc(location.pathname,document.title);window.__routed=true;
   window.__ready=true;
 }
+function gc(path,title,ev){try{if(window.__PRERENDER||!window.goatcounter||!window.goatcounter.count)return;window.goatcounter.count({path:path,title:title||path,event:!!ev})}catch(e){}}
 function navigate(p,replace){history[replace?"replaceState":"pushState"](null,"",p);route()}
 const isRoute=p=>{const s=p.replace(/^\/+/,"").split("/")[0];return !s||!!TABS[s]};
 function fixLinks(){document.querySelectorAll('a[href^="#"]').forEach(a=>{const h=a.getAttribute("href");if(h.length>1&&h!=="#main")a.setAttribute("href",U2P(h))})}
@@ -478,6 +482,9 @@ addEventListener("click",e=>{
   e.preventDefault();navigate(u.pathname+u.search);
 });
 addEventListener("popstate",route);
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+  if(a.classList.contains("kind")){const m=location.pathname.split("/")[2]||"",t=(a.querySelector("b")||{}).textContent||"";gc("carpeta/"+m+"/"+t,"Carpeta "+t+" · "+m,1);return}
+  if(a.target==="_blank"){try{const u=new URL(a.href);gc("salida/"+u.hostname,"Salida a "+u.hostname,1)}catch(_){}}});
 addEventListener("hashchange",()=>{if(location.hash&&location.hash!=="#main")navigate(U2P(location.hash),true)});
 
 addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){const q=$("#q")||$("#hq");if(q){e.preventDefault();q.focus()}}});
