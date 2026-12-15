@@ -183,7 +183,7 @@ h2.sec{font-size:22px;line-height:1.2;letter-spacing:-.01em;color:var(--ink);mar
 .reserva .btn.xl{grid-column:2;grid-row:1/4;height:64px;padding:0 28px;font-size:19px;border-radius:999px;background:#fff;color:#1A409E;box-shadow:0 8px 24px rgba(5,15,45,.28);gap:10px}
 .reserva:hover .btn.xl{background:#EEF2FC}
 @media(max-width:640px){.reserva{grid-template-columns:1fr}.reserva .btn.xl{grid-column:1;grid-row:auto;margin-top:12px;justify-content:center;width:100%}}
-.resbtn{margin-top:12px;width:100%;justify-content:center}
+.resfeat{margin:0 0 16px}.resfeat>div{flex:1;min-width:0}.resfeat>.btn{flex:none}@media(max-width:560px){.resfeat{flex-wrap:wrap}.resfeat>.btn{width:100%;justify-content:center}}
 .feat{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:var(--radius);background:var(--surface);border:2px solid var(--brand);text-decoration:none;color:inherit;box-shadow:var(--shadow)}
 .feat:hover{background:var(--brand-soft)}
 .feat .ico{flex:none;width:52px;height:52px;border-radius:14px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center}
