@@ -364,7 +364,7 @@ function viewImprimir(){
   <div class="panel" id="ppre" hidden><h2 class="sec" style="margin:0 0 12px">Así viene</h2><div class="pview"><figure class="cov"><img src="/img/caratula-ingreso-2027.webp" alt="Tapa del Apunte del Ingreso 2027" width="420" height="594" loading="lazy"></figure></div></div>
   <div class="panel" id="ppropio">
     <div class="f"><label for="pfile">Archivo PDF (hasta 20 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos y te mostramos cómo queda. Si pesa más de 20 MB, pegá abajo un link de Drive.</div></div>
-    <div class="f"><label for="plink">O un link de Google Drive</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"><div class="hint" id="plh">Compartilo como "Cualquier persona con el enlace". Sirve para PDF, Documentos y Presentaciones de Google.</div></div>
+    <div class="f"><label for="plink">O un link de Google Drive</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"><div class="hint" id="plh">Compartilo como "Cualquier persona con el enlace" (no solo UNC). Sirve para PDF, Documentos y Presentaciones de Google.</div></div>
     <div class="f"><label for="ppag">Páginas del archivo</label><input id="ppag" type="number" min="1" max="5000" step="1" inputmode="numeric" required style="max-width:160px"></div>
     <div class="f"><label id="pfl">Impresión <span class="hint" style="display:inline;font-weight:500">· en blanco y negro</span></label><div class="chips" role="radiogroup" aria-labelledby="pfl">
       <label class="chip"><input type="radio" name="pfaz" value="2" checked> Doble faz</label><label class="chip"><input type="radio" name="pfaz" value="1"> Simple faz</label></div></div>
@@ -446,7 +446,9 @@ function viewImprimir(){
     h.textContent="Leyendo el archivo de Drive…";h.className="hint";
     try{
       const r=await fetch(CFG.APU_URL+"?action=drive&id="+encodeURIComponent(m[1]));const j=await r.json();if(id!==lv)return;
-      if(!j.ok){h.className="hint err";h.textContent=j.error==="privado"?'No pudimos abrirlo: compartilo como "Cualquier persona con el enlace" y volvé a pegarlo.':j.error==="formato"?"Tiene que ser un PDF o un archivo de Google (Documento o Presentación).":"No pudimos leer ese archivo. Escribí la cantidad de páginas abajo.";return}
+      if(!j.ok){h.className="hint err";h.textContent=({privado:'No pudimos abrirlo: compartilo como "Cualquier persona con el enlace" y volvé a pegarlo.',sinacceso:'No pudimos abrirlo: compartilo como "Cualquier persona con el enlace" y volvé a pegarlo.',
+        dominio:'Está compartido solo dentro de la UNC. En "Acceso general" cambiá "Universidad Nacional de Córdoba" por "Cualquier persona con el enlace".',
+        formato:"Tiene que ser un PDF o un archivo de Google (Documento o Presentación).",descarga:"El archivo tiene la descarga desactivada. Subí el PDF o pedile al dueño que la habilite."})[j.error]||"No pudimos leer ese archivo. Escribí la cantidad de páginas abajo.";return}
       $("#pfile").value="";$("#pfh").textContent="Contamos las páginas solos y te mostramos cómo queda.";
       if(j.data){const bin=atob(j.data),buf=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)buf[k]=bin.charCodeAt(k);
         const n=await contarPaginas(buf);if(id!==lv)return;FBUF=buf;FNAME=j.nombre;$("#ppag").value=n||j.paginas||"";

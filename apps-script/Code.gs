@@ -436,7 +436,7 @@ function probarFotocopias() { pedidosSheet_(); Logger.log(cotizar_(foto_(), 202,
 
 /* ---- links de Drive en el cotizador ----
  * La web pide ?action=drive&id=… para leer un PDF (o un Doc/Slides, que se exporta a PDF) compartido como
- * "Cualquier persona con el enlace". Por seguridad solo se leen archivos públicos que no sean de esta cuenta.
+ * "Cualquier persona con el enlace". Por seguridad solo se leen archivos públicos (no los restringidos a la UNC ni los privados).
  */
 function idDrive_(u) {
   u = String(u || '');
@@ -444,22 +444,23 @@ function idDrive_(u) {
   if (!m) throw new Error('link');
   return m[1];
 }
-function archivoPublico_(id) {
-  const f = DriveApp.getFileById(id);
-  const acc = f.getSharingAccess();
+function archivoPublico_(id) {                      // solo archivos abiertos a "Cualquier persona con el enlace"
+  let f, acc;
+  try { f = DriveApp.getFileById(id); } catch (e) { throw new Error('sinacceso'); }
+  try { acc = f.getSharingAccess(); } catch (e) { throw new Error('privado'); }
+  if (acc === DriveApp.Access.DOMAIN_WITH_LINK || acc === DriveApp.Access.DOMAIN) throw new Error('dominio');
   if (acc !== DriveApp.Access.ANYONE_WITH_LINK && acc !== DriveApp.Access.ANYONE) throw new Error('privado');
-  if (f.getOwner() && f.getOwner().getEmail() === Session.getEffectiveUser().getEmail()) throw new Error('privado');
   return f;
 }
 function driveInfo_(id) {
   let f;
   try { f = archivoPublico_(idDrive_(id)); }
-  catch (e) { return { ok: false, error: String(e.message) === 'link' ? 'link' : 'privado' }; }
+  catch (e) { const k = String(e.message); return { ok: false, error: ['link', 'dominio', 'sinacceso'].indexOf(k) >= 0 ? k : 'privado' }; }
   try {
     const mime = f.getMimeType(), esPdf = mime === 'application/pdf';
     if (!esPdf && mime.indexOf('application/vnd.google-apps.') !== 0) return { ok: false, error: 'formato' };
     const b = esPdf ? f.getBlob() : f.getAs('application/pdf'), bytes = b.getBytes();
     return { ok: true, nombre: f.getName().replace(/\.pdf$/i, '') + '.pdf', size: bytes.length, paginas: contarPaginasPdf_(b) || 0,
       data: bytes.length <= 15 * 1024 * 1024 ? Utilities.base64Encode(bytes) : '' };
-  } catch (e) { return { ok: false, error: 'lectura' }; }
+  } catch (e) { return { ok: false, error: /download|descarg/i.test(String(e.message)) ? 'descarga' : 'lectura' }; }
 }
