@@ -364,7 +364,7 @@ function viewImprimir(){
   <div class="panel" id="ppre" hidden><h2 class="sec" style="margin:0 0 12px">Así viene</h2><div class="pview"><figure class="cov"><img src="/img/caratula-ingreso-2027.webp" alt="Tapa del Apunte del Ingreso 2027" width="420" height="594" loading="lazy"></figure></div></div>
   <div class="panel" id="ppropio">
     <div class="f"><label for="pfile">Archivo PDF (hasta 20 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos y te mostramos cómo queda. Si pesa más de 20 MB, pegá abajo un link de Drive.</div></div>
-    <div class="f"><label for="plink">O un link de Drive (opcional)</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"></div>
+    <div class="f"><label for="plink">O un link de Google Drive</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"><div class="hint" id="plh">Compartilo como "Cualquier persona con el enlace". Sirve para PDF, Documentos y Presentaciones de Google.</div></div>
     <div class="f"><label for="ppag">Páginas del archivo</label><input id="ppag" type="number" min="1" max="5000" step="1" inputmode="numeric" required style="max-width:160px"></div>
     <div class="f"><label id="pfl">Impresión <span class="hint" style="display:inline;font-weight:500">· en blanco y negro</span></label><div class="chips" role="radiogroup" aria-labelledby="pfl">
       <label class="chip"><input type="radio" name="pfaz" value="2" checked> Doble faz</label><label class="chip"><input type="radio" name="pfaz" value="1"> Simple faz</label></div></div>
@@ -432,10 +432,30 @@ function viewImprimir(){
   $("#pform").addEventListener("change",e=>{
     if(e.target.name==="ppago"){const t=R("ppago").value==="Transferencia";$("#ptrans").hidden=!t;$("#pefec").hidden=t}
     paint();if(["pfaz","pk","prod"].includes(e.target.name)||e.target.id==="pport")preview()});
-  $("#pfile").onchange=async()=>{const f=$("#pfile").files[0],h=$("#pfh");FBUF=null;FNAME="";preview();if(!f)return;
+  $("#pfile").onchange=async()=>{const f=$("#pfile").files[0],h=$("#pfh");FBUF=null;FNAME="";preview();if(!f)return;$("#plink").value="";$("#plh").textContent=PLH;
     if(f.size>20*1024*1024){h.textContent="Pesa más de 20 MB: subilo a Drive y pegá el link abajo.";return}
     h.textContent="Leyendo el PDF…";const buf=new Uint8Array(await f.arrayBuffer());const n=await contarPaginas(buf);
     if(n){FBUF=buf;FNAME=f.name;$("#ppag").value=n;h.textContent=`${f.name}: ${n} páginas.`}else h.textContent="No pudimos leer el PDF: escribí la cantidad de páginas abajo.";paint();preview()};
+  /* link de Drive: lo lee el Apps Script (solo archivos públicos) y acá se cuentan las páginas y se arma la vista previa */
+  const PLH=$("#plh").textContent;let lv=0,lt=0;
+  const leerLink=async()=>{
+    const u=$("#plink").value.trim(),h=$("#plh"),id=++lv;
+    if(!u){h.textContent=PLH;h.className="hint";return}
+    const m=u.match(/\/d\/([\w-]{20,})/)||u.match(/[?&]id=([\w-]{20,})/);
+    if(!m){h.textContent="Ese link no parece de Google Drive.";h.className="hint err";return}
+    h.textContent="Leyendo el archivo de Drive…";h.className="hint";
+    try{
+      const r=await fetch(CFG.APU_URL+"?action=drive&id="+encodeURIComponent(m[1]));const j=await r.json();if(id!==lv)return;
+      if(!j.ok){h.className="hint err";h.textContent=j.error==="privado"?'No pudimos abrirlo: compartilo como "Cualquier persona con el enlace" y volvé a pegarlo.':j.error==="formato"?"Tiene que ser un PDF o un archivo de Google (Documento o Presentación).":"No pudimos leer ese archivo. Escribí la cantidad de páginas abajo.";return}
+      $("#pfile").value="";$("#pfh").textContent="Contamos las páginas solos y te mostramos cómo queda.";
+      if(j.data){const bin=atob(j.data),buf=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)buf[k]=bin.charCodeAt(k);
+        const n=await contarPaginas(buf);if(id!==lv)return;FBUF=buf;FNAME=j.nombre;$("#ppag").value=n||j.paginas||"";
+        h.className="hint ok";h.textContent=`${j.nombre}: ${n||j.paginas} páginas.`}
+      else{FBUF=null;if(j.paginas)$("#ppag").value=j.paginas;h.className="hint ok";h.textContent=`${j.nombre}: ${j.paginas?j.paginas+" páginas (aproximado). ":""}Es muy pesado para la vista previa; revisá la cantidad de páginas.`}
+      paint();preview();
+    }catch(e){if(id===lv){h.className="hint err";h.textContent="No pudimos leer ese archivo. Escribí la cantidad de páginas abajo."}}
+  };
+  $("#plink").addEventListener("input",()=>{clearTimeout(lt);lt=setTimeout(leerLink,500)});
   const qp=new URLSearchParams(location.search).get("p"),qi=qp&&document.querySelector(`input[name=prod][value="${CSS.escape(qp)}"]`);if(qi)qi.checked=true;
   paint();
   $("#pform").onsubmit=async e=>{

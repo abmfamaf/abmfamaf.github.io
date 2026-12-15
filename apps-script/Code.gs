@@ -83,6 +83,7 @@ function doGet(e) {
     return json_({ ok: true, recientes: v });
   }
   if (e && e.parameter && e.parameter.action === 'agenda') return json_(agenda_());
+  if (e && e.parameter && e.parameter.action === 'drive') return json_(driveInfo_(e.parameter.id));
   if (e && e.parameter && e.parameter.action === 'carpetas') {
     const m = {};
     sheetCarp_().getDataRange().getValues().slice(1).forEach(function (r) { if (r[0]) m[r[0]] = r[1]; });
@@ -377,7 +378,14 @@ function pedido_(d) {
     if (bytes.length > MAX_PDF) throw new Error('archivo muy grande');
     const b = Utilities.newBlob(bytes, 'application/pdf', clean_(d.archivo.nombre, 120).replace(/[\\\/]/g, '_') || 'apunte.pdf');
     detectadas = contarPaginasPdf_(b); archivo = dest.createFile(b).getUrl();
-  } else if (d.link) archivo = clean_(d.link, 300);
+  } else if (d.link) {                              // link de Drive: si es público, se guarda una copia en la carpeta del pedido
+    archivo = clean_(d.link, 300);
+    try {
+      const f = archivoPublico_(idDrive_(d.link));
+      const b = f.getMimeType() === 'application/pdf' ? f.getBlob() : f.getAs('application/pdf');
+      detectadas = contarPaginasPdf_(b); archivo = dest.createFile(b.setName(f.getName().replace(/\.pdf$/i, '') + '.pdf')).getUrl();
+    } catch (x) {}
+  }
   if (d.impuesto && d.impuesto.data) {               // el mismo PDF ya armado con la configuración elegida (lo arma la web)
     const bytes = Utilities.base64Decode(d.impuesto.data);
     if (bytes.length > MAX_PDF) throw new Error('archivo muy grande');
@@ -425,3 +433,33 @@ function pedidoEstado_(e) {
 
 // Prueba y puesta a punto: Ejecutar → probarFotocopias. Actualiza la pestaña Pedidos y tiene que mostrar 10500.
 function probarFotocopias() { pedidosSheet_(); Logger.log(cotizar_(foto_(), 202, 2, 1, true).precio); }
+
+/* ---- links de Drive en el cotizador ----
+ * La web pide ?action=drive&id=… para leer un PDF (o un Doc/Slides, que se exporta a PDF) compartido como
+ * "Cualquier persona con el enlace". Por seguridad solo se leen archivos públicos que no sean de esta cuenta.
+ */
+function idDrive_(u) {
+  u = String(u || '');
+  const m = u.match(/\/d\/([\w-]{20,})/) || u.match(/[?&]id=([\w-]{20,})/) || u.match(/^([\w-]{20,})$/);
+  if (!m) throw new Error('link');
+  return m[1];
+}
+function archivoPublico_(id) {
+  const f = DriveApp.getFileById(id);
+  const acc = f.getSharingAccess();
+  if (acc !== DriveApp.Access.ANYONE_WITH_LINK && acc !== DriveApp.Access.ANYONE) throw new Error('privado');
+  if (f.getOwner() && f.getOwner().getEmail() === Session.getEffectiveUser().getEmail()) throw new Error('privado');
+  return f;
+}
+function driveInfo_(id) {
+  let f;
+  try { f = archivoPublico_(idDrive_(id)); }
+  catch (e) { return { ok: false, error: String(e.message) === 'link' ? 'link' : 'privado' }; }
+  try {
+    const mime = f.getMimeType(), esPdf = mime === 'application/pdf';
+    if (!esPdf && mime.indexOf('application/vnd.google-apps.') !== 0) return { ok: false, error: 'formato' };
+    const b = esPdf ? f.getBlob() : f.getAs('application/pdf'), bytes = b.getBytes();
+    return { ok: true, nombre: f.getName().replace(/\.pdf$/i, '') + '.pdf', size: bytes.length, paginas: contarPaginasPdf_(b) || 0,
+      data: bytes.length <= 15 * 1024 * 1024 ? Utilities.base64Encode(bytes) : '' };
+  } catch (e) { return { ok: false, error: 'lectura' }; }
+}
