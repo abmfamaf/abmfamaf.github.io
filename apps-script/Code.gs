@@ -412,3 +412,6 @@ function pedidoEstado_(e) {
     '\n\nAgrupación Bialet Massé (ABM) · FAMAF', { replyTo: aviso_(), name: 'ABM FAMAF' });
   sh.getRange(row, 21).setValue(new Date());
 }
+
+// Prueba y puesta a punto: Ejecutar → probarFotocopias. Actualiza la pestaña Pedidos y tiene que mostrar 10500.
+function probarFotocopias() { pedidosSheet_(); Logger.log(cotizar_(foto_(), 202, 2, 1, true).precio); }
