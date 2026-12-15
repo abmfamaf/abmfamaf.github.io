@@ -527,7 +527,7 @@ function viewHome(){
   <section class="org"><div class="wrap"><div class="orgbox manto"><img class="geo" src="/img/geo-lissajous.svg" alt="" width="440" height="440" loading="lazy">
     <div class="orgtxt"><h2>Hecha por estudiantes, desde la Agrupación Bialet Massé</h2>
     <p>Armamos la Apunteca para que el material de cada materia deje de perderse en chats y pendrives, y esté a mano de todos en FAMAF.</p>
-    <div class="acts"><a class="btn cta lg" href="${SUMATE}"><span>Sumate a la agrupación</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="#imprimir">Fotocopiadora</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
+    <div class="acts"><a class="btn cta lg" href="${SUMATE}"><span>Sumate a la agrupación</span></a><a class="btn cta lg" href="#imprimir"><span>Fotocopiadora</span></a><a class="btn ghostw lg" href="#acerca">Conocé a la Agrupación</a><a class="btn ghostw lg" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a></div></div>
     <img class="olog" src="${LOGOS.famaf}" alt="ABM FAMAF" width="737" height="261" loading="lazy">
   </div></div></section>`;
   const hq=$("#hq"),hr=$("#hres");
