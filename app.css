@@ -298,6 +298,8 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .favl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}.favi{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-decoration:none;color:inherit;min-width:0}.favi:hover{border-color:var(--brand)}.favi b{font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.favi .code{flex:none;align-self:center}
 
 /* ===== experiencia de uso (dic 2026) ===== */
+.aviso{background:color-mix(in srgb,var(--brand) 9%,var(--surface));border:1.5px solid color-mix(in srgb,var(--brand) 40%,transparent);border-radius:var(--radius);padding:14px 16px;margin:0 0 18px;line-height:1.45}.aviso b{color:var(--brand)}
+
 .btn.sm{padding:8px 14px;font-size:14px}.btn.wa{background:#1F8A4C;color:#fff}.btn.wa:hover{background:#18723E}.btn.ghost.wa{background:transparent;color:#1F8A4C;border-color:#1F8A4C;box-shadow:none}
 .btn,.iconbtn,.mbtn,.feat,.kind,.row,.cchip,.opt .ob{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .15s,box-shadow .15s}
 .row:active,.cchip:active,.favi:active{transform:scale(.98)}

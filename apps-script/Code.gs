@@ -369,6 +369,7 @@ function pedido_(d) {
   let producto, unit, pags = '', faz = '', pk = '', term = '', hojas = '', port = false;
   if (pre) { producto = pre.nombre; unit = pre.precio; }
   else {
+    if (F.propio_desde && Date.now() < Date.parse(F.propio_desde + 'T00:00:00-03:00')) return json_({ ok: false, error: 'La impresión de archivos propios arranca el ' + F.propio_desde.split('-').reverse().join('/') + '. Hasta entonces solo tomamos pedidos de los apuntes del ingreso.' });
     const p = parseInt(d.paginas, 10);
     if (!(p >= 1 && p <= 5000)) return json_({ ok: false, error: 'Revisá la cantidad de páginas.' });
     const fz = d.faz === 1 ? 1 : 2, k = [1, 2, 4].indexOf(d.por_carilla) >= 0 ? d.por_carilla : 1, an = d.anillado !== false;

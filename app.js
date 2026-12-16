@@ -321,20 +321,85 @@ function viewSubir(code){
 }
 /* ---- fotocopias: cotizador con la ecuación de Schulz (precios en /data/fotocopias.json) ---- */
 const FOTO={
-  "actualizado": "2026-12-15",
-  "nota": "Precios de insumos de la hoja CALCULO COSTOS 2°SEMESTRE de la planilla de librería. Si cambia un precio, se cambia acá y la web y el Apps Script lo toman solos.",
-  "insumos": { "copia_bn": 18, "hoja_a4": 13.8, "tapa": 170 },
-  "espirales": [[50, "9 mm", 74], [100, "17 mm", 164], [160, "25 mm", 290], [250, "29 mm", 350], [400, "45 mm", 877.78], [500, "50 mm", 900]],
-  "tramos": [[150, 490, 1.7], [250, 734.27, 1.7], [500, 979, 1.6], [null, 1469, 1.5]],
-  "redondeo": 100,
-  "max_hojas_tomo": 500,
-  "predefinidos": [
-    { "id": "ingreso-2027", "nombre": "Apunte del Ingreso 2027", "detalle": "Curso de Nivelación de FAMAF, anillado y con tapas", "precio": 6300, "al_costo": true }
+ "actualizado": "2026-12-15",
+ "nota": "Precios de insumos de la hoja CALCULO COSTOS 2°SEMESTRE de la planilla de librería. Si cambia un precio, se cambia acá y la web y el Apps Script lo toman solos.",
+ "insumos": {
+  "copia_bn": 18,
+  "hoja_a4": 13.8,
+  "tapa": 170
+ },
+ "espirales": [
+  [
+   50,
+   "9 mm",
+   74
   ],
-  "pago": { "alias": "libreria.abm", "titular": "German Alberto Schulz" },
-  "retiro": "A coordinar: te escribimos por mail cuando esté listo."
-}
-;
+  [
+   100,
+   "17 mm",
+   164
+  ],
+  [
+   160,
+   "25 mm",
+   290
+  ],
+  [
+   250,
+   "29 mm",
+   350
+  ],
+  [
+   400,
+   "45 mm",
+   877.78
+  ],
+  [
+   500,
+   "50 mm",
+   900
+  ]
+ ],
+ "tramos": [
+  [
+   150,
+   490,
+   1.7
+  ],
+  [
+   250,
+   734.27,
+   1.7
+  ],
+  [
+   500,
+   979,
+   1.6
+  ],
+  [
+   null,
+   1469,
+   1.5
+  ]
+ ],
+ "redondeo": 100,
+ "max_hojas_tomo": 500,
+ "predefinidos": [
+  {
+   "id": "ingreso-2027",
+   "nombre": "Apunte del Ingreso 2027",
+   "detalle": "Curso de Nivelación de FAMAF, anillado y con tapas",
+   "precio": 6300,
+   "al_costo": true
+  }
+ ],
+ "pago": {
+  "alias": "libreria.abm",
+  "titular": "German Alberto Schulz"
+ },
+ "retiro": "A coordinar: te escribimos por mail cuando esté listo.",
+ "propio_desde": "2027-03-01"
+};
 const pesos=n=>"$"+Math.round(n).toLocaleString("es-AR");
 /* portada: la primera página va sola, en tamaño completo (y en doble faz, con el dorso en blanco) */
 function cotizar(p,faz,k,anillar,portada){
@@ -375,15 +440,19 @@ async function renderPaginas(bytes,max,box){
   doc.destroy();return n;
 }
 let FBUF=null,FNAME="";
+/* hasta FOTO.propio_desde solo se encargan los apuntes predefinidos; los archivos propios se pueden cotizar */
+const diaMes=f=>{const [y,m,d]=f.split("-").map(Number);return d+" de "+["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][m-1]};
+const soloCotiza=()=>!!FOTO.propio_desde&&Date.now()<Date.parse(FOTO.propio_desde+"T00:00:00-03:00");
 function viewImprimir(){
-  const pre=FOTO.predefinidos;
+  const pre=FOTO.predefinidos,SC=soloCotiza(),desde=SC?diaMes(FOTO.propio_desde):"";
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Fotocopias</h1><p class="lead">Cotizá tu apunte, mandanos el archivo y lo imprimimos en la Librería ABM.</p>
   <div class="frow" style="margin:-8px 0 18px"><a class="btn ghost sm" href="#pedido">${ic(P.search,' width="16" height="16"')} Seguí tu pedido</a><a class="btn ghost sm wa" href="${wa("Hola ABM, tengo una consulta sobre la Librería ABM:")}" target="_blank" rel="noopener">${ic(P.wa,' width="16" height="16"')} Consultanos por WhatsApp</a></div>
+  ${SC?`<div class="aviso"><b>Hasta el ${desde} solo tomamos pedidos del ${esc(pre.map(x=>x.nombre).join(" y del "))}.</b> La impresión por encargo de tus propios apuntes arranca el ${desde}. Mientras tanto, podés cotizar tu archivo para ver los precios estudiantiles de verdad.</div>`:""}
   ${CFG.APU_URL?"":`<div class="note warn">El envío todavía no está activado en esta versión.</div>`}
   <form id="pform" novalidate>
   <fieldset class="panel opts"><legend class="sec">¿Qué querés imprimir?</legend>
-    ${pre.map(x=>`<label class="opt"><input type="radio" name="prod" value="${esc(x.id)}"><span class="ob"><b>${esc(x.nombre)}</b><small>${esc(x.detalle)}</small><span class="op">${pesos(x.precio)}${x.al_costo?` <em>al costo</em>`:""}</span></span></label>`).join("")}
-    <label class="opt"><input type="radio" name="prod" value="propio" checked><span class="ob"><b>Tu propio archivo</b><small>Subí un PDF y elegí cómo lo imprimimos</small><span class="op" id="opp">Cotizá abajo</span></span></label>
+    ${pre.map((x,i)=>`<label class="opt"><input type="radio" name="prod" value="${esc(x.id)}" ${SC&&i===0?"checked":""}><span class="ob"><b>${esc(x.nombre)}</b><small>${esc(x.detalle)}</small><span class="op">${pesos(x.precio)}${x.al_costo?` <em>al costo</em>`:""}</span></span></label>`).join("")}
+    <label class="opt"><input type="radio" name="prod" value="propio" ${SC&&pre.length?"":"checked"}><span class="ob"><b>Tu propio archivo</b><small>${SC?`Cotizalo ahora · pedidos desde el ${desde}`:"Subí un PDF y elegí cómo lo imprimimos"}</small><span class="op" id="opp">Cotizá abajo</span></span></label>
   </fieldset>
   <div class="panel" id="ppre" hidden><h2 class="sec" style="margin:0 0 12px">Así viene</h2><div class="pview"><figure class="cov"><img src="/img/caratula-ingreso-2027.webp" alt="Tapa del Apunte del Ingreso 2027" width="420" height="594" decoding="async"></figure></div></div>
   <div class="panel" id="ppropio">
@@ -403,7 +472,8 @@ function viewImprimir(){
     <div class="f"><label for="pcant">Ejemplares</label><input id="pcant" type="number" min="1" max="50" value="1" inputmode="numeric" style="max-width:120px"></div>
     <div class="quote" id="pquote" aria-live="polite"></div>
   </div>
-  <div class="panel">
+  <div class="panel aviso" id="pespera" hidden>Los pedidos de impresión de archivos propios arrancan el ${desde}. El precio que ves es el real de hoy, con los valores de la Librería ABM. Si querés, ya podés <a href="#" id="pirpre">encargar el ${esc((pre[0]||{}).nombre||"")}</a>.</div>
+  <div class="panel" id="pdatos">
     <div class="f"><label for="pnom">Nombre y apellido</label><input id="pnom" type="text" autocomplete="name" maxlength="100" required></div>
     <div class="f"><label for="pmail">Mail</label><input id="pmail" type="email" autocomplete="email" maxlength="120" required><div class="hint">Te mandamos el detalle y te avisamos cuando esté listo. Si no te llega, revisá Spam o Promociones.</div></div>
     <div class="f"><label for="pwa">WhatsApp</label><input id="pwa" type="tel" required autocomplete="tel" inputmode="tel" maxlength="30" placeholder="351 555 0123"></div>
@@ -421,6 +491,7 @@ function viewImprimir(){
   <section class="panel faq"><h2 class="sec" style="margin:0 0 10px">Preguntas frecuentes</h2>
     <details><summary>¿Cómo pago?</summary><p>Por transferencia al alias <b class="mono">${esc(FOTO.pago.alias)}</b> (titular: ${esc(FOTO.pago.titular)}) adjuntando el comprobante, o en efectivo: en ese caso te escribimos para coordinar y lo imprimimos cuando esté pagado.</p></details>
     <details><summary>¿Dónde y cuándo lo retiro?</summary><p>${esc(FOTO.retiro)}</p></details>
+    ${SC?`<details><summary>¿Desde cuándo puedo encargar mis apuntes?</summary><p>Desde el ${desde}. Hasta entonces solo tomamos pedidos del ${esc(pre.map(x=>x.nombre).join(" y del "))}, pero ya podés cotizar tus archivos: el precio que ves es el real de hoy.</p></details>`:""}
     <details><summary>¿Imprimen a color?</summary><p>No: todo se imprime en blanco y negro. El Apunte del Ingreso trae su tapa propia.</p></details>
     <details><summary>¿Qué archivos aceptan?</summary><p>PDF de hasta 20 MB, o un link de Google Drive compartido como "Cualquier persona con el enlace".</p></details>
     <details><summary>¿Puedo pedir varias copias?</summary><p>Sí, hasta 50 ejemplares por pedido. El precio por ejemplar es el mismo.</p></details>
@@ -455,6 +526,7 @@ function viewImprimir(){
   };
   const paint=()=>{
     $("#ppropio").hidden=!propio();$("#ppre").hidden=propio()||prod()!=="ingreso-2027";
+    if(SC){const b=propio();$("#pdatos").hidden=b;$("#pespera").hidden=!b}
     const o=opts();$("#pportf").hidden=!(o.k>1||o.faz===2);$("#pporth").textContent=R("pfaz").value==="2"?", con el dorso en blanco":"";
     const r=calc(),box=$("#pquote");
     if(!r){box.dataset.key="";box.innerHTML=`<p class="hint" style="margin:0">Subí el PDF o poné la cantidad de páginas para ver el precio.</p>`;$("#opp").textContent="Cotizá abajo";return}
@@ -497,6 +569,7 @@ function viewImprimir(){
   $("#plink").addEventListener("input",()=>{clearTimeout(lt);lt=setTimeout(leerLink,500)});
   const qp=new URLSearchParams(location.search).get("p"),qi=qp&&document.querySelector(`input[name=prod][value="${CSS.escape(qp)}"]`);if(qi)qi.checked=true;
   paint();
+  if(SC&&$("#pirpre"))$("#pirpre").onclick=e=>{e.preventDefault();const r=document.querySelector("input[name=prod]:not([value=propio])");if(r){r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))}scrollTo({top:0,behavior:RM()?"auto":"smooth"})};
   $("#pform").onsubmit=async e=>{
     e.preventDefault();if(sending)return;
     const msg=$("#pmsg"),say=(t,c)=>{msg.className="msg "+c;msg.textContent=t};
