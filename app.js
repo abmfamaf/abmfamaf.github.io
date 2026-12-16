@@ -457,11 +457,13 @@ function viewImprimir(){
     $("#ppropio").hidden=!propio();$("#ppre").hidden=propio()||prod()!=="ingreso-2027";
     const o=opts();$("#pportf").hidden=!(o.k>1||o.faz===2);$("#pporth").textContent=R("pfaz").value==="2"?", con el dorso en blanco":"";
     const r=calc(),box=$("#pquote");
-    if(!r){box.innerHTML=`<p class="hint" style="margin:0">Subí el PDF o poné la cantidad de páginas para ver el precio.</p>`;$("#opp").textContent="Cotizá abajo";return}
+    if(!r){box.dataset.key="";box.innerHTML=`<p class="hint" style="margin:0">Subí el PDF o poné la cantidad de páginas para ver el precio.</p>`;$("#opp").textContent="Cotizá abajo";return}
     if(propio())$("#opp").textContent=pesos(r.unit)+" por ejemplar";
-    const prevTot=+(box.dataset.tot||0),tot=r.unit*r.n;box.dataset.tot=tot;
+    const prevTot=+(box.dataset.tot||0),tot=r.unit*r.n,key=[r.txt,r.n,r.unit,r.q&&r.q.tomos].join("|");
+    if(box.dataset.key===key)return;          /* el mismo cambio dispara "input" y "change": no repintar y cortar la animación */
+    box.dataset.tot=tot;box.dataset.key=key;
     box.innerHTML=`<div class="qrow"><span>${r.txt}</span></div><div class="qtot"><span>${r.n>1?`${r.n} × ${pesos(r.unit)}`:"Total"}</span><b id="qtotv">${pesos(prevTot&&prevTot!==tot&&!RM()?prevTot:tot)}</b></div>${r.q&&r.q.tomos>1?`<p class="hint" style="margin:6px 0 0">Pasa las ${FOTO.max_hojas_tomo} hojas por tomo, así que lo dividimos en ${r.q.tomos} tomos.</p>`:""}`;
-    if(prevTot&&prevTot!==tot&&!RM()){const el=$("#qtotv"),t0=performance.now();el.classList.add("bump");const st=n=>{const k=Math.min(1,(n-t0)/260),e=1-Math.pow(1-k,3);el.textContent=pesos(Math.round((prevTot+(tot-prevTot)*e)/100)*100);if(k<1)requestAnimationFrame(st);else el.textContent=pesos(tot)};requestAnimationFrame(st)}
+    if(prevTot&&prevTot!==tot&&!RM()){const el=$("#qtotv"),t0=performance.now();el.classList.add("bump");const st=n=>{const k=Math.min(1,(n-t0)/450),e=1-Math.pow(1-k,3);el.textContent=pesos(Math.round((prevTot+(tot-prevTot)*e)/100)*100);if(k<1)requestAnimationFrame(st);else el.textContent=pesos(tot)};requestAnimationFrame(st)}
   };
   $("#pform").addEventListener("input",e=>{paint();if(e.target.id==="ppag")return});
   $("#pform").addEventListener("change",e=>{
