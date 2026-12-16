@@ -1,7 +1,7 @@
 /* Apunteca FAMAF · ABM — funciona sin conexión para lo que ya visitaste.
    Páginas y datos: primero la red (siempre lo último), si no hay conexión, la copia guardada.
    CSS, JS con versión, imágenes y fuentes: primero la copia guardada. */
-const V = 'abm-famaf-v3';
+const V = 'abm-famaf-v4';
 const BASE = ['/', '/manifest.webmanifest', '/img/logo-abm-famaf-oficial.png', '/img/logo-abm-famaf.webp', '/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

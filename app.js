@@ -208,7 +208,7 @@ function renderFiles(code,t,a,q){const box=$("#flist");if(!box)return;const all=
   list.forEach((f,ix)=>{if((f[5]||"")!==g){g=f[5]||"";if(g)body+=`<div class="fgrp">${esc(g)}</div>`}
     const [cl,lb]=fKind(f),meta=[lb,fSize(f[3]),fDate(f[4])].filter(Boolean).join(" · ");
     body+=`<button class="fit" type="button" data-i="${all.indexOf(f)}"><span class="fi ${cl}">${lb}</span><span class="t"><b>${esc(f[0].replace(/\.(pdf|docx?|pptx?|png|jpe?g)$/i,""))}</b><small>${meta}</small></span>${ic(P.next,' width="18" height="18"')}</button>`});
-  if(!all.length)body=`<div class="fempty">Todavía no hay ${esc(t.toLowerCase())} de esta materia.<br>¿Tenés alguno? <a href="#subir/${code}">Subilo</a> y lo sumamos.</div>`;
+  if(!all.length)body=`<div class="fempty">Todavía nadie compartió ${esc(t.toLowerCase())} de esta materia.<br>Si tenés algo, <a href="#subir/${code}">podés ser la primera persona en subirlo</a>: a quien viene atrás le va a servir un montón.</div>`;
   else if(!list.length)body=`<div class="fempty">Ningún archivo coincide con «${esc(q)}».</div>`;
   const head=`<div class="fhead"><b>${esc(t)} · ${all.length} ${all.length===1?"archivo":"archivos"}</b>${all.length>8?`<input id="fq" type="search" placeholder="Buscar en ${esc(t.toLowerCase())}" value="${esc(q||"")}" aria-label="Buscar archivo">`:""}</div>`;
   const foot=`<div class="ffoot"><span>¿Falta algo? <a href="#subir/${code}">Subí un apunte</a></span>${h?`<a href="${h}" target="_blank" rel="noopener">Ver la carpeta en Drive ↗</a>`:""}</div>`;
@@ -227,7 +227,15 @@ function wireKinds(code){const k=$("#kinds");if(!k||!CFG.APU_URL||window.__PRERE
     box.innerHTML=`<div class="fhead"><b>${esc(t)}</b></div><div class="fskel"></div><div class="fskel"></div><div class="fskel"></div>`;
     loadArch(code).then(a=>{if(ARSEL!==t||!$("#flist"))return;if(a===null){const h=folderHref(code,t);box.innerHTML=`<div class="fempty">No pudimos cargar la lista ahora.${h?` <a href="${h}" target="_blank" rel="noopener">Abrí la carpeta en Drive ↗</a>`:""}</div>`;return}renderFiles(code,t,a)});
     if(innerWidth<760)setTimeout(()=>box.scrollIntoView({behavior:"smooth",block:"start"}),60)};
-  loadArch(code).then(a=>{const kk=$("#kinds");if(kk&&kk.dataset.c===code)kk.innerHTML=kindsHTML(code,a)})}
+  loadArch(code).then(a=>{const kk=$("#kinds");if(!kk||kk.dataset.c!==code)return;kk.innerHTML=kindsHTML(code,a);
+    const v=$("#vacio");if(v&&a&&!Object.values(a).some(x=>x&&x.length)){v.innerHTML=vacioHTML(code);wireVacio(code);const sc=$("#sincarp");if(sc)sc.remove()}})}
+function vacioHTML(code){const m=MAT[code];return `<section class="vacio"><h2>Todavía no hay apuntes de esta materia 📚</h2><p class="vm">${esc(m.n)} <span>(${m.c})</span></p>
+  <p>La Apunteca la hacemos entre todos: cada resumen, parcial resuelto o guía que alguien comparte le ahorra horas a quien viene atrás. Así funciona la solidaridad estudiantil.</p>
+  <p>Si ya cursaste esta materia, <b>podés ser quien la abra</b>: apuntes de clase, fotos de parciales, prácticos resueltos o el resumen que armaste para el final. Todo suma, aunque esté a mano.</p>
+  <p>Nosotros lo revisamos, lo ordenamos y lo dejamos disponible para todos. Gracias por pensar en quien viene después 💙</p>
+  <div class="frow"><a class="btn light" href="#subir/${m.c}">${ic(P.upload,' width="18" height="18"')} Compartir mis apuntes</a><button class="btn ghostl" type="button" id="pedir">${ic(P.share,' width="18" height="18"')} Pedírselos a alguien</button></div></section>`}
+function wireVacio(code){const b=$("#pedir");if(!b)return;const m=MAT[code],url=SITE+"/apunteca/"+code+"/",txt="¿Cursaste "+m.n+"? En la Apunteca de FAMAF todavía no hay apuntes de esa materia. Si tenés algo, compartilo acá y le das una mano a quien viene atrás: "+url;
+  b.onclick=async()=>{gc("pedir/"+code,"Pedir apuntes "+code,1);if(navigator.share){try{await navigator.share({title:m.n+" · Apunteca FAMAF",text:txt,url})}catch(_){}}else open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener")}}
 function viewMateria(code){
   const m=MAT[code];
   if(!m){view.innerHTML=`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Esa materia no existe.</b><p><a href="#apunteca">Volver al buscador</a></p></div>`;return}
@@ -239,8 +247,8 @@ function viewMateria(code){
   <span class="code">${m.c}</span><h1>${esc(m.n)}</h1>
   <div class="frow" style="margin:8px 0 16px"><a class="btn" href="#subir/${m.c}">${ic(P.upload,' width="18" height="18"')} Subir un apunte</a><button class="btn ghost" id="favb" aria-pressed="${f}"><svg viewBox="0 0 24 24" width="18" height="18" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>${f?"Guardada":"Guardar"}</button><button class="btn ghost" id="shareb" type="button">${ic(P.share,' width="18" height="18"')} Compartir</button></div>
   ${RES&&m.c==="FAM-001"?`<a class="feat big resfeat" href="/imprimir/?p=${RES.id}"><span class="ico">${ic(P.print)}</span><div><span class="kick">Apunte impreso · Ingreso 2027</span><b>Reservá el apunte del Curso de Nivelación</b><small>Anillado y con tapas, ${pesos(RES.precio)}${RES.al_costo?" al costo":""}. Lo imprimimos en la Librería ABM.</small></div><span class="btn">Reservar</span></a>`:""}
-  <div class="panel"><h2>Material</h2><div class="kinds" id="kinds" data-c="${m.c}">${kindsHTML(m.c)}</div><div class="flist" id="flist" hidden></div>
-  ${!FOLD_OK||CFG.FOLDERS[m.c]||Object.keys(CFG.FOLDERS).some(k=>k.startsWith(m.c))?"":`<p class="hint">Esta materia todavía no tiene carpeta. Si tenés algo, <a href="#subir/${m.c}">subilo</a> y lo ordenamos.</p>`}</div>
+  <div id="vacio"></div><div class="panel"><h2>Material</h2><div class="kinds" id="kinds" data-c="${m.c}">${kindsHTML(m.c)}</div><div class="flist" id="flist" hidden></div>
+  ${!FOLD_OK||CFG.FOLDERS[m.c]||Object.keys(CFG.FOLDERS).some(k=>k.startsWith(m.c))?"":`<p class="hint" id="sincarp">Esta materia todavía no tiene carpeta. Si tenés algo, <a href="#subir/${m.c}">subilo</a> y lo ordenamos.</p>`}</div>
   <div class="panel"><h2>Dónde se cursa</h2><ul class="uses">${uses}</ul>${eq?`<p class="hint" style="margin-top:12px">Equivale en otro plan a: ${eq}</p>`:""}</div>`;
   ARSEL=null;wireKinds(code);
   $("#favb").onclick=e=>{favs.has(code)?favs.delete(code):favs.add(code);store.set("favs",[...favs]);viewMateria(code)};
