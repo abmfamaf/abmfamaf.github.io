@@ -185,6 +185,49 @@ function viewApunteca(){
   sync();
 }
 function folderHref(code,tipo){const id=CFG.FOLDERS[code+":"+tipo]||CFG.FOLDERS[code];return id?"https://drive.google.com/drive/folders/"+encodeURIComponent(id):null}
+/* Archivos de cada materia, listados en la página (los arma el Apps Script desde las carpetas públicas de Drive). */
+const ARCH={};let ARSEL=null;
+function loadArch(code){if(ARCH[code])return ARCH[code];if(!CFG.APU_URL||window.__PRERENDER)return Promise.resolve(null);
+  ARCH[code]=fetch(CFG.APU_URL+"?action=archivos&m="+encodeURIComponent(code)).then(r=>r.json()).then(j=>j&&j.ok&&j.a?j.a:null).catch(()=>null);
+  ARCH[code].then(v=>{if(v===null)setTimeout(()=>{delete ARCH[code]},30000)});return ARCH[code]}
+function nArch(a,t){return a&&a[t]?a[t].length:0}
+function kindsHTML(code,a){return TIPOS.map(([t,i,d])=>{const h=folderHref(code,t);
+  if(a===null||(!CFG.APU_URL&&!window.__PRERENDER))return h?`<a class="kind" href="${h}" target="_blank" rel="noopener"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>${d}</small></span></a>`:`<div class="kind off"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>Todavía sin carpeta</small></span></div>`;
+  const n=nArch(a,t),sm=a===undefined?d:(n?`<span class="n">${n}</span> ${n===1?"archivo":"archivos"}`:"Todavía vacío");
+  return `<button class="kind" type="button" data-t="${esc(t)}" aria-expanded="${ARSEL===t}" aria-controls="flist"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>${sm}</small></span></button>`}).join("")}
+function fKind(f){const m=f[2]||"",n=f[0].toLowerCase();if(m==="application/pdf"||n.endsWith(".pdf"))return["pdf","PDF"];if(m.startsWith("image/"))return["img","IMG"];if(/zip|compressed|rar|7z/.test(m))return["zip","ZIP"];
+  if(/document|word|presentation|powerpoint|spreadsheet|excel|text\//.test(m))return["doc",/presentation|powerpoint/.test(m)?"PPT":/sheet|excel/.test(m)?"XLS":"DOC"];return["otro",(n.split(".").pop()||"").slice(0,4).toUpperCase()||"ARCH"]}
+function fSize(b){if(!b)return"";return b<1024*1024?Math.max(1,Math.round(b/1024))+" KB":(b/1048576).toFixed(b<10485760?1:0).replace(".",",")+" MB"}
+function fDate(d){try{return new Date(d).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"})}catch(e){return""}}
+function gurl(f,modo){const id=encodeURIComponent(f[1]),m=f[2]||"";const g=m.match(/google-apps\.(document|spreadsheet|presentation)/);
+  if(g){const k={document:"document",spreadsheet:"spreadsheets",presentation:"presentation"}[g[1]];return `https://docs.google.com/${k}/d/${id}/`+(modo==="ver"?"preview":modo==="bajar"?"export?format="+(g[1]==="document"?"pdf":g[1]==="spreadsheet"?"xlsx":"pdf"):"edit")}
+  return modo==="ver"?`https://drive.google.com/file/d/${id}/preview`:modo==="bajar"?`https://drive.google.com/uc?export=download&id=${id}`:`https://drive.google.com/file/d/${id}/view`}
+function renderFiles(code,t,a,q){const box=$("#flist");if(!box)return;const all=(a&&a[t])||[],h=folderHref(code,t);
+  const qq=(q||"").trim().toLowerCase(),list=qq?all.filter(f=>(f[0]+" "+(f[5]||"")).toLowerCase().includes(qq)):all;
+  let body="",g=null;
+  list.forEach((f,ix)=>{if((f[5]||"")!==g){g=f[5]||"";if(g)body+=`<div class="fgrp">${esc(g)}</div>`}
+    const [cl,lb]=fKind(f),meta=[lb,fSize(f[3]),fDate(f[4])].filter(Boolean).join(" · ");
+    body+=`<button class="fit" type="button" data-i="${all.indexOf(f)}"><span class="fi ${cl}">${lb}</span><span class="t"><b>${esc(f[0].replace(/\.(pdf|docx?|pptx?|png|jpe?g)$/i,""))}</b><small>${meta}</small></span>${ic(P.next,' width="18" height="18"')}</button>`});
+  if(!all.length)body=`<div class="fempty">Todavía no hay ${esc(t.toLowerCase())} de esta materia.<br>¿Tenés alguno? <a href="#subir/${code}">Subilo</a> y lo sumamos.</div>`;
+  else if(!list.length)body=`<div class="fempty">Ningún archivo coincide con «${esc(q)}».</div>`;
+  const head=`<div class="fhead"><b>${esc(t)} · ${all.length} ${all.length===1?"archivo":"archivos"}</b>${all.length>8?`<input id="fq" type="search" placeholder="Buscar en ${esc(t.toLowerCase())}" value="${esc(q||"")}" aria-label="Buscar archivo">`:""}</div>`;
+  const foot=`<div class="ffoot"><span>¿Falta algo? <a href="#subir/${code}">Subí un apunte</a></span>${h?`<a href="${h}" target="_blank" rel="noopener">Ver la carpeta en Drive ↗</a>`:""}</div>`;
+  if(q===undefined){box.innerHTML=head+`<div id="fbody">${body}</div>`+foot}else $("#fbody").innerHTML=body;
+  const fq=$("#fq");if(fq&&q===undefined)fq.oninput=()=>renderFiles(code,t,a,fq.value);
+  $("#fbody").onclick=e=>{const b=e.target.closest(".fit");if(b)verArchivo(all[+b.dataset.i],code)}}
+function verArchivo(f,code){gc("archivo/"+code,f[0],1);
+  if(matchMedia("(max-width:640px)").matches&&!/pdf|image|google-apps/.test(f[2]||"")){open(gurl(f,"abrir"),"_blank","noopener");return}
+  let d=$("#fview");if(!d){d=document.createElement("dialog");d.id="fview";d.className="fview";document.body.appendChild(d);d.addEventListener("close",()=>{d.innerHTML=""});d.addEventListener("click",e=>{if(e.target===d)d.close()})}
+  d.innerHTML=`<div class="vh"><b title="${esc(f[0])}">${esc(f[0])}</b><a class="btn ghost" href="${gurl(f,"bajar")}" target="_blank" rel="noopener">${ic(P.upload,' width="16" height="16" style="transform:rotate(180deg)"')}<span> Descargar</span></a><a class="btn ghost" href="${gurl(f,"abrir")}" target="_blank" rel="noopener"><span>Abrir en </span>Drive ↗</a><button class="btn" type="button" aria-label="Cerrar" id="fvx">✕</button></div><iframe src="${gurl(f,"ver")}" title="${esc(f[0])}" allow="autoplay" loading="eager"></iframe>`;
+  $("#fvx").onclick=()=>d.close();d.showModal()}
+function wireKinds(code){const k=$("#kinds");if(!k||!CFG.APU_URL||window.__PRERENDER)return;
+  k.onclick=e=>{const b=e.target.closest("button.kind");if(!b)return;const t=b.dataset.t,box=$("#flist");
+    if(ARSEL===t){ARSEL=null;box.hidden=true;k.querySelectorAll("button.kind").forEach(x=>x.setAttribute("aria-expanded","false"));return}
+    ARSEL=t;k.querySelectorAll("button.kind").forEach(x=>x.setAttribute("aria-expanded",String(x.dataset.t===t)));box.hidden=false;
+    box.innerHTML=`<div class="fhead"><b>${esc(t)}</b></div><div class="fskel"></div><div class="fskel"></div><div class="fskel"></div>`;
+    loadArch(code).then(a=>{if(ARSEL!==t||!$("#flist"))return;if(a===null){const h=folderHref(code,t);box.innerHTML=`<div class="fempty">No pudimos cargar la lista ahora.${h?` <a href="${h}" target="_blank" rel="noopener">Abrí la carpeta en Drive ↗</a>`:""}</div>`;return}renderFiles(code,t,a)});
+    if(innerWidth<760)setTimeout(()=>box.scrollIntoView({behavior:"smooth",block:"start"}),60)};
+  loadArch(code).then(a=>{const kk=$("#kinds");if(kk&&kk.dataset.c===code)kk.innerHTML=kindsHTML(code,a)})}
 function viewMateria(code){
   const m=MAT[code];
   if(!m){view.innerHTML=`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Esa materia no existe.</b><p><a href="#apunteca">Volver al buscador</a></p></div>`;return}
@@ -196,9 +239,10 @@ function viewMateria(code){
   <span class="code">${m.c}</span><h1>${esc(m.n)}</h1>
   <div class="frow" style="margin:8px 0 16px"><a class="btn" href="#subir/${m.c}">${ic(P.upload,' width="18" height="18"')} Subir un apunte</a><button class="btn ghost" id="favb" aria-pressed="${f}"><svg viewBox="0 0 24 24" width="18" height="18" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>${f?"Guardada":"Guardar"}</button><button class="btn ghost" id="shareb" type="button">${ic(P.share,' width="18" height="18"')} Compartir</button></div>
   ${RES&&m.c==="FAM-001"?`<a class="feat big resfeat" href="/imprimir/?p=${RES.id}"><span class="ico">${ic(P.print)}</span><div><span class="kick">Apunte impreso · Ingreso 2027</span><b>Reservá el apunte del Curso de Nivelación</b><small>Anillado y con tapas, ${pesos(RES.precio)}${RES.al_costo?" al costo":""}. Lo imprimimos en la Librería ABM.</small></div><span class="btn">Reservar</span></a>`:""}
-  <div class="panel"><h2>Material</h2><div class="kinds">${TIPOS.map(([t,i,d])=>{const h=folderHref(m.c,t);return h?`<a class="kind" href="${h}" target="_blank" rel="noopener"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>${d}</small></span></a>`:`<div class="kind off"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>Todavía sin carpeta</small></span></div>`}).join("")}</div>
+  <div class="panel"><h2>Material</h2><div class="kinds" id="kinds" data-c="${m.c}">${kindsHTML(m.c)}</div><div class="flist" id="flist" hidden></div>
   ${!FOLD_OK||CFG.FOLDERS[m.c]||Object.keys(CFG.FOLDERS).some(k=>k.startsWith(m.c))?"":`<p class="hint">Esta materia todavía no tiene carpeta. Si tenés algo, <a href="#subir/${m.c}">subilo</a> y lo ordenamos.</p>`}</div>
   <div class="panel"><h2>Dónde se cursa</h2><ul class="uses">${uses}</ul>${eq?`<p class="hint" style="margin-top:12px">Equivale en otro plan a: ${eq}</p>`:""}</div>`;
+  ARSEL=null;wireKinds(code);
   $("#favb").onclick=e=>{favs.has(code)?favs.delete(code):favs.add(code);store.set("favs",[...favs]);viewMateria(code)};
   $("#shareb").onclick=async()=>{const url=SITE+"/apunteca/"+code+"/",title=m.n+" · Apunteca FAMAF";gc("compartir/"+code,"Compartir "+code,1);
     if(navigator.share){try{await navigator.share({title,text:"Apuntes de "+m.n+" en la Apunteca de FAMAF",url})}catch(_){}}
