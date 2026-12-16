@@ -48,12 +48,12 @@ Web estática para GitHub Pages (un solo `index.html`, sin servidor ni base de d
 - `index.html` — toda la web. Los datos de planes están embebidos en la constante `DATA` (copia de `data/apunteca.json`).
 - `data/apunteca.json` — carreras, planes, cursos y materias con código `FAM-###`. Es la lista que usa también el script.
 - Carpetas: `crearCarpetas()` en `Code.gs` las crea y la web las lee sola desde el script. Alternativa manual: `data/carpetas.json` mapa `{"FAM-012":"<idCarpetaDrive>","FAM-012:Resúmenes":"<idSubcarpeta>"}`. La web lo lee sola.
-- `apps-script/Code.gs` — backend: recibe subidas, las deja en "Por revisar", aprueba/rechaza y avisa por mail.
+- Backend (Google Apps Script): recibe subidas y pedidos, avisa por mail. Su código no se publica en este repo; lo administra ABM desde la cuenta del grupo.
 
 ### Publicar
 1. Cuenta de GitHub y de Gmail del grupo. Repo `<usuario>.github.io`, rama `main`, subir estos archivos.
 2. Drive: carpeta "Apunteca" con una carpeta por materia, nombre `FAM-012 · Álgebra Lineal`, y adentro: Resúmenes, Parciales y finales, Prácticos y guías, Libros y teóricos.
-3. Planilla de Google NO compartida. Pegar su ID y el ID de la carpeta raíz en `Code.gs`, correr `instalar()` y autorizar.
+3. Planilla de Google NO compartida. Pegar su ID y el ID de la carpeta raíz en el código del backend, correr `instalar()` y autorizar.
 4. Implementar → Aplicación web → Ejecutar como: Yo → Acceso: Cualquier persona. Copiar la URL `/exec` en `CFG.APU_URL` de `index.html`.
 5. Cada cambio del script: Implementar → Gestionar implementaciones → Nueva versión.
 
