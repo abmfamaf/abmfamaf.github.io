@@ -361,7 +361,7 @@ function viewImprimir(){
     ${pre.map(x=>`<label class="opt"><input type="radio" name="prod" value="${esc(x.id)}"><span class="ob"><b>${esc(x.nombre)}</b><small>${esc(x.detalle)}</small><span class="op">${pesos(x.precio)}${x.al_costo?` <em>al costo</em>`:""}</span></span></label>`).join("")}
     <label class="opt"><input type="radio" name="prod" value="propio" checked><span class="ob"><b>Tu propio archivo</b><small>Subí un PDF y elegí cómo lo imprimimos</small><span class="op" id="opp">Cotizá abajo</span></span></label>
   </fieldset>
-  <div class="panel" id="ppre" hidden><h2 class="sec" style="margin:0 0 12px">Así viene</h2><div class="pview"><figure class="cov"><img src="/img/caratula-ingreso-2027.webp" alt="Tapa del Apunte del Ingreso 2027" width="420" height="594" loading="lazy"></figure></div></div>
+  <div class="panel" id="ppre" hidden><h2 class="sec" style="margin:0 0 12px">Así viene</h2><div class="pview"><figure class="cov"><img src="/img/caratula-ingreso-2027.webp" alt="Tapa del Apunte del Ingreso 2027" width="420" height="594" decoding="async"></figure></div></div>
   <div class="panel" id="ppropio">
     <div class="f"><label for="pfile">Archivo PDF (hasta 20 MB)</label><input id="pfile" type="file" accept="application/pdf,.pdf"><div class="hint" id="pfh">Contamos las páginas solos y te mostramos cómo queda. Si pesa más de 20 MB, pegá abajo un link de Drive.</div></div>
     <div class="f"><label for="plink">O un link de Google Drive</label><input id="plink" type="url" inputmode="url" placeholder="https://drive.google.com/…" maxlength="300"><div class="hint" id="plh">Compartilo como "Cualquier persona con el enlace" (no solo UNC). Sirve para PDF, Documentos y Presentaciones de Google.</div></div>
@@ -532,7 +532,7 @@ const evHTML=e=>{const [y,m,d]=e.f.split("-").map(Number),dt=new Date(y,m-1,d);
 function viewAgenda(){
   let body;
   if(AGERR||!CFG.APU_URL)body=`<div class="empty"><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
-  else if(!AG)body=`<div class="skel"></div>`;
+  else if(!AG)body=`<div class="skel" style="height:132px"></div><h2>Próximos eventos</h2><div class="skel"></div><div class="skel" style="margin-top:12px"></div>`;
   else{
     const nov=AG.novedades.length?`<div class="nov">${novHTML(AG.novedades)}</div>`:"";
     const evs=AG.eventos.length?`<div class="evl">${[...AG.eventos.filter(e=>e.p===1),...AG.eventos.filter(e=>e.p!==1)].map(evHTML).join("")}</div>`
@@ -707,6 +707,9 @@ addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(doc
   if(window.__PRERENDER){route();return}
   route();
   loadAgenda();
+  /* Precarga las imágenes de las otras secciones cuando la página queda libre: al cambiar de sección ya están en caché y no aparecen huecos. */
+  const precarga=()=>["/img/caratula-ingreso-2027.webp","/img/logo-abm-famaf.webp","/img/logo-abm-famaf-oficial.png","/img/geo-silla.svg","/img/geo-lissajous.svg","/img/manto-unc.png"].forEach(u=>{const i=new Image();i.decoding="async";i.src=u});
+  if("requestIdleCallback" in window)requestIdleCallback(precarga,{timeout:4000});else setTimeout(precarga,2500);
   try{const r=await fetch(CFG.FOLDERS_URL);if(r.ok){const j=await r.json();Object.assign(CFG.FOLDERS,j)}}catch(e){}
   if(CFG.APU_URL){try{const r=await fetch(CFG.APU_URL+"?action=carpetas");if(r.ok){Object.assign(CFG.FOLDERS,await r.json());FOLD_OK=true}}catch(e){}}
   const q=parsePath();if(q[0]==="apunteca"&&q[1]&&MAT[q[1]])viewMateria(q[1]);
