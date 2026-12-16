@@ -96,6 +96,7 @@ function doGet(e) {
   }
   if (e && e.parameter && e.parameter.action === 'agenda') return json_(agenda_());
   if (e && e.parameter && e.parameter.action === 'drive') return json_(driveInfo_(e.parameter.id));
+  if (e && e.parameter && e.parameter.action === 'pedido') return json_(consultaPedido_(e.parameter.n, e.parameter.m));
   if (e && e.parameter && e.parameter.action === 'carpetas') {
     const m = {};
     sheetCarp_().getDataRange().getValues().slice(1).forEach(function (r) { if (r[0]) m[r[0]] = r[1]; });
@@ -519,6 +520,22 @@ function instalarTareas() {
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'tareasHorarias'; }))
     ScriptApp.newTrigger('tareasHorarias').timeBased().everyHours(1).create();
   Logger.log('Listo. Cupo de mails que queda hoy: ' + MailApp.getRemainingDailyQuota());
+}
+
+// Seguimiento desde la web (/pedido/): con número y mail devuelve el estado. Sin el mail correcto no muestra nada.
+function consultaPedido_(n, m) {
+  n = String(n || '').trim().toUpperCase(); m = String(m || '').trim().toLowerCase();
+  if (!/^F-\d{6}-\d+$/.test(n) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return { ok: false };
+  const sh = pedidosSheet_(), last = sh.getLastRow();
+  if (last < 2) return { ok: false };
+  const rows = sh.getRange(2, 1, last - 1, 17).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (String(r[1]).toUpperCase() === n && String(r[4]).trim().toLowerCase() === m)
+      return { ok: true, numero: r[1], estado: r[2], producto: r[6], total: Number(r[15]) || 0, pago: r[16],
+        fecha: r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Argentina/Cordoba', 'dd/MM/yyyy') : '' };
+  }
+  return { ok: false };
 }
 
 // Prueba y puesta a punto: Ejecutar → probarFotocopias. Actualiza la pestaña Pedidos y tiene que mostrar 10500.

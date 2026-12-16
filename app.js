@@ -28,12 +28,23 @@ DATA.materias.forEach(m=>{
   m.h=norm(m.n+" "+m.c+" "+m.sig);
   m.uso=USOS[m.c]||[];
   m.hc=norm(m.uso.map(u=>CAR[u.car].nombre+" "+CAR[u.car].corto).join(" "));
+  m.w=m.h.split(/[\s-]+/);
   m.eq=[];
 });
 DATA.equiv.forEach(([a,b])=>{MAT[a].eq.push(b);MAT[b].eq.push(a)});
 const aYear=a=>a===0?"Nivelación":a+"° año";
 const planOf=(cid,pid)=>CAR[cid].planes.find(p=>p.id===pid);
 const crList=a=>a.map(x=>x==="PROMO"?"":esc(x)).filter(Boolean).join(", ");
+/* correlativas visuales: qué necesitás para cursar esta materia y qué te habilita, dentro de un plan */
+function planCode(p,name){const n=norm(name);for(const c of p.cursos){const code=c[2];if(code&&MAT[code]&&norm(MAT[code].n)===n)return code}return null}
+function corrVis(p,code){
+  if(!p.cr||p.sincorr)return "";const cr=p.cr[code];
+  const chip=n=>{const c=planCode(p,n);return c?`<a class="cchip" href="#apunteca/${c}">${esc(MAT[c].n)}</a>`:`<span class="cchip off">${esc(n)}</span>`};
+  const need=cr?[...new Set([...(cr.r||[]),...(cr.a||[])])].filter(x=>x!=="PROMO"):[];
+  const me=norm(MAT[code].n),hab=[];
+  Object.entries(p.cr).forEach(([c,x])=>{if(c!==code&&MAT[c]&&[...(x.r||[]),...(x.a||[])].some(n=>norm(n)===me))hab.push(MAT[c].n)});
+  if(!need.length&&!hab.length)return "";
+  return `<div class="corr">${need.length?`<div><span class="cl">${ic(P.back,' width="14" height="14"')}Antes necesitás</span><div class="cchips">${need.map(chip).join("")}</div></div>`:""}${hab.length?`<div><span class="cl">Después te habilita ${ic(P.next,' width="14" height="14"')}</span><div class="cchips">${[...new Set(hab)].map(chip).join("")}</div></div>`:""}</div>`}
 function crHTML(cr){if(!cr)return "";if(cr.ver)return `<small class="crl">Correlativas: ver la tabla oficial</small>`;
   const c=[];if(cr.r&&cr.r.length)c.push(`regularizada ${crList(cr.r)}`);if(cr.a&&cr.a.length)c.push(`aprobada ${crList(cr.a)}`);
   const f=[];const promo=(cr.f||[]).includes("PROMO");if(cr.fr&&cr.fr.length)f.push(`regularizada ${crList(cr.fr)}`);if(cr.f&&cr.f.length&&!promo)f.push(`aprobada ${crList(cr.f)}`);
@@ -44,6 +55,9 @@ const F={q:"",car:"",plan:"",a:"",cu:"",fav:false};
 
 /* ---- iconos, navegación y estructura ---- */
 const P={
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  wa:'<path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.2A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 8.5c0 3.4 2.6 6.5 6.4 6.6l1-1.6-2-1-1 .8c-1.2-.5-2.2-1.5-2.7-2.7l.8-1-1-2z"/>',
+  map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   book:'<path d="M5 3h10a4 4 0 0 1 4 4v14H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/>',
@@ -84,12 +98,18 @@ document.addEventListener("click",e=>{if(e.target.closest(".theme-btn")){store.s
 applyTheme();
 
 /* ---- filtros ---- */
+/* búsqueda: acepta apodos (am2, aed, proba), números como romanos (álgebra 1) y un error de tipeo */
+const ROM={"1":"i","2":"ii","3":"iii","4":"iv","5":"v"},ROMW=new Set(Object.values(ROM));
+const ALIAS={am:"analisis matematico",alg:"algebra",aed:"algoritmos y estructuras de datos",algo:"algoritmos",md:"matematica discreta",discreta:"matematica discreta",proba:"probabilidad",numerico:"analisis numerico",edo:"ecuaciones diferenciales",electro:"electromagnetismo",cuantica:"mecanica cuantica",termo:"termodinamica",orga:"organizacion del computador",so:"sistemas operativos",ingreso:"curso de nivelacion",nivelacion:"curso de nivelacion",fisica:"fisica"};
+function lev(a,b){if(a===b)return 0;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function tokScore(m,t){if(/^\d$/.test(t))return null;if(ROMW.has(t))return m.w.includes(t)?3:null;if(m.h.startsWith(t)||m.h.includes(" "+t))return 3;if(m.h.includes(t))return 2;if(m.hc.includes(t))return 1;return null}
+function alts(t){const a=[[t]];if(ROM[t])a.push([ROM[t]]);const x=/^([a-z]+)(\d)$/.exec(t);if(x)a.push([...(ALIAS[x[1]]||x[1]).split(" "),ROM[x[2]]||x[2]]);if(ALIAS[t])a.push(ALIAS[t].split(" "));return a}
+function qscore(m,q){let s=0;for(const t of norm(q).split(/\s+/).filter(Boolean)){let best=null;
+  for(const g of alts(t)){let x=0;for(const u of g){const y=tokScore(m,u);if(y==null){x=null;break}x+=y}if(x!=null&&(best==null||x>best))best=x}
+  if(best==null&&t.length>=4){const k=t.length>=7?2:1;if(m.w.some(w=>w.length>=3&&(lev(t,w)<=k||lev(t,w.slice(0,t.length))<=1)))best=1}
+  if(best==null)return null;s+=best}return s}
 function matches(m){
-  const toks=norm(F.q).split(/\s+/).filter(Boolean);
-  let score=0;
-  for(const t of toks){
-    if(m.h.startsWith(t)||m.h.includes(" "+t)){score+=3}else if(m.h.includes(t)){score+=2}else if(m.hc.includes(t)){score+=1}else return null;
-  }
+  const score=qscore(m,F.q);if(score==null)return null;
   if(F.fav&&!favs.has(m.c))return null;
   let us=m.uso;
   if(F.car)us=us.filter(u=>u.car===F.car);
@@ -152,7 +172,7 @@ function viewApunteca(){
     const r=results();
     $("#count").textContent=r.length+(r.length===1?" materia":" materias");
     clearTimeout(window.__nr);if(!r.length&&F.q&&F.q.length>2){const q=F.q.toLowerCase();window.__nr=setTimeout(()=>gc("busqueda-sin-resultados/"+q,"Sin resultados: "+q,1),1500)}
-    $("#list").innerHTML=r.length?r.map(cardHTML).join(""):F.fav&&!favs.size?`<div class="empty" style="grid-column:1/-1"><b>Todavía no guardaste materias.</b><p class="lead" style="margin:6px auto 0">Tocá la estrella de una materia y la vas a tener siempre a mano acá y en el inicio.</p></div>`:`<div class="empty" style="grid-column:1/-1"><b>No encontramos esa materia.</b><p class="lead" style="margin:6px auto 12px">Probá con menos palabras, sacá algún filtro, o buscá por sigla (por ejemplo “ayed”).</p><button class="btn ghost" id="clear2">Limpiar filtros</button></div>`;
+    $("#list").innerHTML=r.length?r.map(cardHTML).join(""):F.fav&&!favs.size?`<div class="empty" style="grid-column:1/-1"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Todavía no guardaste materias.</b><p class="lead" style="margin:6px auto 0">Tocá la estrella de una materia y la vas a tener siempre a mano acá y en el inicio.</p></div>`:`<div class="empty" style="grid-column:1/-1"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>No encontramos esa materia.</b><p class="lead" style="margin:6px auto 12px">Probá con menos palabras, sacá algún filtro, o buscá por sigla (por ejemplo “ayed”).</p><button class="btn ghost" id="clear2">Limpiar filtros</button></div>`;
     const c2=$("#clear2");if(c2)c2.onclick=clear;
   }
   const clear=()=>{Object.assign(F,{q:"",car:"",plan:"",a:"",cu:"",fav:false});viewApunteca()};
@@ -167,19 +187,22 @@ function viewApunteca(){
 function folderHref(code,tipo){const id=CFG.FOLDERS[code+":"+tipo]||CFG.FOLDERS[code];return id?"https://drive.google.com/drive/folders/"+encodeURIComponent(id):null}
 function viewMateria(code){
   const m=MAT[code];
-  if(!m){view.innerHTML=`<div class="empty"><b>Esa materia no existe.</b><p><a href="#apunteca">Volver al buscador</a></p></div>`;return}
+  if(!m){view.innerHTML=`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Esa materia no existe.</b><p><a href="#apunteca">Volver al buscador</a></p></div>`;return}
   const byCar={};m.uso.forEach(u=>(byCar[u.car]=byCar[u.car]||[]).push(u));
-  const uses=Object.entries(byCar).map(([cid,us])=>us.map(u=>{const p=planOf(cid,u.plan);return `<li><a href="#planes/${cid}/${u.plan}"><b>${esc(CAR[cid].nombre)}</b></a><span class="tag">${esc(p.nombre)}</span><span class="tag">${u.q==="OPT"?"Optativa":esc(aYear(u.a))+(u.q==="N"?"":" · "+u.q)}</span>${p.sincorr?`<small class="crl">Correlativas de este plan: todavía no aprobadas</small>`:crHTML(p.cr&&p.cr[code])}</li>`}).join("")).join("");
+  const uses=Object.entries(byCar).map(([cid,us])=>us.map(u=>{const p=planOf(cid,u.plan);return `<li><a href="#planes/${cid}/${u.plan}"><b>${esc(CAR[cid].nombre)}</b></a><span class="tag">${esc(p.nombre)}</span><span class="tag">${u.q==="OPT"?"Optativa":esc(aYear(u.a))+(u.q==="N"?"":" · "+u.q)}</span>${p.sincorr?`<small class="crl">Correlativas de este plan: todavía no aprobadas</small>`:crHTML(p.cr&&p.cr[code])}${corrVis(p,code)}</li>`}).join("")).join("");
   const eq=m.eq.map(c=>`<a class="tag" href="#apunteca/${c}">${esc(MAT[c].n)}</a>`).join(" ");
   const f=favs.has(code);
   view.innerHTML=`${back("#apunteca","Apuntes")}
   <span class="code">${m.c}</span><h1>${esc(m.n)}</h1>
-  <div class="frow" style="margin:8px 0 16px"><a class="btn" href="#subir/${m.c}">${ic(P.upload,' width="18" height="18"')} Subir un apunte</a><button class="btn ghost" id="favb" aria-pressed="${f}"><svg viewBox="0 0 24 24" width="18" height="18" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>${f?"Guardada":"Guardar"}</button></div>
+  <div class="frow" style="margin:8px 0 16px"><a class="btn" href="#subir/${m.c}">${ic(P.upload,' width="18" height="18"')} Subir un apunte</a><button class="btn ghost" id="favb" aria-pressed="${f}"><svg viewBox="0 0 24 24" width="18" height="18" fill="${f?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>${f?"Guardada":"Guardar"}</button><button class="btn ghost" id="shareb" type="button">${ic(P.share,' width="18" height="18"')} Compartir</button></div>
   ${RES&&m.c==="FAM-001"?`<a class="feat big resfeat" href="/imprimir/?p=${RES.id}"><span class="ico">${ic(P.print)}</span><div><span class="kick">Apunte impreso · Ingreso 2027</span><b>Reservá el apunte del Curso de Nivelación</b><small>Anillado y con tapas, ${pesos(RES.precio)}${RES.al_costo?" al costo":""}. Lo imprimimos en la Librería ABM.</small></div><span class="btn">Reservar</span></a>`:""}
   <div class="panel"><h2>Material</h2><div class="kinds">${TIPOS.map(([t,i,d])=>{const h=folderHref(m.c,t);return h?`<a class="kind" href="${h}" target="_blank" rel="noopener"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>${d}</small></span></a>`:`<div class="kind off"><span class="i">${ic(P[i])}</span><span><b>${t}</b><small>Todavía sin carpeta</small></span></div>`}).join("")}</div>
   ${!FOLD_OK||CFG.FOLDERS[m.c]||Object.keys(CFG.FOLDERS).some(k=>k.startsWith(m.c))?"":`<p class="hint">Esta materia todavía no tiene carpeta. Si tenés algo, <a href="#subir/${m.c}">subilo</a> y lo ordenamos.</p>`}</div>
   <div class="panel"><h2>Dónde se cursa</h2><ul class="uses">${uses}</ul>${eq?`<p class="hint" style="margin-top:12px">Equivale en otro plan a: ${eq}</p>`:""}</div>`;
   $("#favb").onclick=e=>{favs.has(code)?favs.delete(code):favs.add(code);store.set("favs",[...favs]);viewMateria(code)};
+  $("#shareb").onclick=async()=>{const url=SITE+"/apunteca/"+code+"/",title=m.n+" · Apunteca FAMAF";gc("compartir/"+code,"Compartir "+code,1);
+    if(navigator.share){try{await navigator.share({title,text:"Apuntes de "+m.n+" en la Apunteca de FAMAF",url})}catch(_){}}
+    else open("https://wa.me/?text="+encodeURIComponent("Apuntes de "+m.n+" en la Apunteca de FAMAF: "+url),"_blank","noopener")};
 }
 let FOLD_OK=false;
 let PSEL={car:"lcc",plan:""};
@@ -348,13 +371,14 @@ async function renderPaginas(bytes,max,box){
   const J=await pdfjs(),doc=await J.getDocument({data:bytes.slice(0)}).promise,n=Math.min(doc.numPages,max);
   for(let i=1;i<=n;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),sc=260/Math.max(vp.width,vp.height),v2=pg.getViewport({scale:sc*(window.devicePixelRatio||1)});
     const cv=document.createElement("canvas");cv.width=v2.width;cv.height=v2.height;cv.style.width=Math.round(vp.width*sc)+"px";cv.style.height=Math.round(vp.height*sc)+"px";
-    await pg.render({canvasContext:cv.getContext("2d"),viewport:v2}).promise;const f=document.createElement("figure");f.appendChild(cv);box.appendChild(f)}
+    await pg.render({canvasContext:cv.getContext("2d"),viewport:v2}).promise;const f=document.createElement("figure");f.className="pin";f.style.animationDelay=(i-1)*70+"ms";f.appendChild(cv);box.appendChild(f)}
   doc.destroy();return n;
 }
 let FBUF=null,FNAME="";
 function viewImprimir(){
   const pre=FOTO.predefinidos;
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Fotocopias</h1><p class="lead">Cotizá tu apunte, mandanos el archivo y lo imprimimos en la Librería ABM.</p>
+  <div class="frow" style="margin:-8px 0 18px"><a class="btn ghost sm" href="#pedido">${ic(P.search,' width="16" height="16"')} Seguí tu pedido</a><a class="btn ghost sm wa" href="${wa("Hola ABM, tengo una consulta sobre la Librería ABM:")}" target="_blank" rel="noopener">${ic(P.wa,' width="16" height="16"')} Consultanos por WhatsApp</a></div>
   ${CFG.APU_URL?"":`<div class="note warn">El envío todavía no está activado en esta versión.</div>`}
   <form id="pform" novalidate>
   <fieldset class="panel opts"><legend class="sec">¿Qué querés imprimir?</legend>
@@ -393,7 +417,16 @@ function viewImprimir(){
     <button class="btn" id="pbtn" type="submit" ${CFG.APU_URL?"":"disabled"}>Hacer el pedido</button>
     <div id="pmsg" role="status"></div>
   </div>
-  </form>`;
+  </form>
+  <section class="panel faq"><h2 class="sec" style="margin:0 0 10px">Preguntas frecuentes</h2>
+    <details><summary>¿Cómo pago?</summary><p>Por transferencia al alias <b class="mono">${esc(FOTO.pago.alias)}</b> (titular: ${esc(FOTO.pago.titular)}) adjuntando el comprobante, o en efectivo: en ese caso te escribimos para coordinar y lo imprimimos cuando esté pagado.</p></details>
+    <details><summary>¿Dónde y cuándo lo retiro?</summary><p>${esc(FOTO.retiro)}</p></details>
+    <details><summary>¿Imprimen a color?</summary><p>No: todo se imprime en blanco y negro. El Apunte del Ingreso trae su tapa propia.</p></details>
+    <details><summary>¿Qué archivos aceptan?</summary><p>PDF de hasta 20 MB, o un link de Google Drive compartido como "Cualquier persona con el enlace".</p></details>
+    <details><summary>¿Puedo pedir varias copias?</summary><p>Sí, hasta 50 ejemplares por pedido. El precio por ejemplar es el mismo.</p></details>
+    <details><summary>¿Cómo sé en qué está mi pedido?</summary><p>Entrá a <a href="#pedido">Seguí tu pedido</a> con el número y tu mail. Cuando esté listo te avisamos por mail o por WhatsApp.</p></details>
+    <details><summary>No me llegó el mail</summary><p>Revisá Spam o Promociones. Si no está, guardá el número de pedido y <a href="${wa("Hola ABM, hice un pedido de fotocopias y no me llegó el mail. Mi número de pedido es: ")}" target="_blank" rel="noopener">escribinos por WhatsApp</a>.</p></details>
+  </section>`;
   FBUF=null;FNAME="";
   const R=n=>document.querySelector(`input[name=${n}]:checked`),prod=()=>R("prod").value,propio=()=>prod()==="propio";
   const opts=()=>({faz:+R("pfaz").value,k:+R("pk").value,port:$("#pport").checked&&(+R("pk").value>1||R("pfaz").value==="2")});
@@ -426,7 +459,9 @@ function viewImprimir(){
     const r=calc(),box=$("#pquote");
     if(!r){box.innerHTML=`<p class="hint" style="margin:0">Subí el PDF o poné la cantidad de páginas para ver el precio.</p>`;$("#opp").textContent="Cotizá abajo";return}
     if(propio())$("#opp").textContent=pesos(r.unit)+" por ejemplar";
-    box.innerHTML=`<div class="qrow"><span>${r.txt}</span></div><div class="qtot"><span>${r.n>1?`${r.n} × ${pesos(r.unit)}`:"Total"}</span><b>${pesos(r.unit*r.n)}</b></div>${r.q&&r.q.tomos>1?`<p class="hint" style="margin:6px 0 0">Pasa las ${FOTO.max_hojas_tomo} hojas por tomo, así que lo dividimos en ${r.q.tomos} tomos.</p>`:""}`;
+    const prevTot=+(box.dataset.tot||0),tot=r.unit*r.n;box.dataset.tot=tot;
+    box.innerHTML=`<div class="qrow"><span>${r.txt}</span></div><div class="qtot"><span>${r.n>1?`${r.n} × ${pesos(r.unit)}`:"Total"}</span><b id="qtotv">${pesos(prevTot&&prevTot!==tot&&!RM()?prevTot:tot)}</b></div>${r.q&&r.q.tomos>1?`<p class="hint" style="margin:6px 0 0">Pasa las ${FOTO.max_hojas_tomo} hojas por tomo, así que lo dividimos en ${r.q.tomos} tomos.</p>`:""}`;
+    if(prevTot&&prevTot!==tot&&!RM()){const el=$("#qtotv"),t0=performance.now();el.classList.add("bump");const st=n=>{const k=Math.min(1,(n-t0)/260),e=1-Math.pow(1-k,3);el.textContent=pesos(Math.round((prevTot+(tot-prevTot)*e)/100)*100);if(k<1)requestAnimationFrame(st);else el.textContent=pesos(tot)};requestAnimationFrame(st)}
   };
   $("#pform").addEventListener("input",e=>{paint();if(e.target.id==="ppag")return});
   $("#pform").addEventListener("change",e=>{
@@ -487,14 +522,55 @@ function viewImprimir(){
       const res=await fetch(CFG.APU_URL,{method:"POST",body:JSON.stringify(payload)});const j=await res.json();
       if(!j.ok)throw new Error(j.error||"Error");
       gc("pedido-enviado/"+prod(),"Pedido de fotocopias",1);
-      view.querySelector("#pform").outerHTML=`<div class="panel done"><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>.${j.mail===false?` Hoy hay mucha demanda y no pudimos mandarte el mail con el detalle: <b>guardá el número de pedido</b>. Te avisamos por mail o WhatsApp cuando esté listo.</p>`:` Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p><p class="note">Si no ves el mail en unos minutos, revisá <b>Spam</b> o <b>Promociones</b> y marcalo como «No es spam»: así te llega bien el aviso de que tu pedido está listo.</p>`}
+      view.querySelector("#pform").outerHTML=`<div class="panel done"><svg class="okck" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><h2>¡Pedido ${esc(j.numero)} recibido!</h2><p>Total: <b>${pesos(j.total)}</b>.${j.mail===false?` Hoy hay mucha demanda y no pudimos mandarte el mail con el detalle: <b>guardá el número de pedido</b>. Te avisamos por mail o WhatsApp cuando esté listo.</p>`:` Te mandamos el detalle a <b>${esc(payload.mail)}</b>.</p><p class="note">Si no ves el mail en unos minutos, revisá <b>Spam</b> o <b>Promociones</b> y marcalo como «No es spam»: así te llega bien el aviso de que tu pedido está listo.</p>`}
         <p>${payload.pago==="Transferencia"?"Recibimos tu comprobante y el pedido ya está iniciado.":"Te escribimos para coordinar el pago en efectivo."} ${j.mail===false?"":"Te avisamos por mail cuando esté listo para retirar."}</p>
-        <a class="btn ghost" href="#imprimir">Hacer otro pedido</a></div>`;
+        <div class="frow"><a class="btn" href="/pedido/?n=${encodeURIComponent(j.numero)}&m=${encodeURIComponent(payload.mail)}">Seguí tu pedido</a><a class="btn ghost" href="#imprimir">Hacer otro pedido</a></div></div>`;
     }catch(err){say(/archivo|páginas|link|mail|nombre|whatsapp|comprobante/i.test(err.message)?err.message:"No pudimos enviar el pedido. Probá de nuevo en un rato o escribinos por Instagram (@abm_famaf).","err")}
     sending=false;const b=$("#pbtn");if(b)b.disabled=!CFG.APU_URL;
   };
 }
 const fechaLarga=iso=>{const m=/^(\d{4})-(\d{2})/.exec(iso||"");const M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];return m?`${M[+m[2]-1]} de ${m[1]}`:esc(iso||"")};
+/* ---- seguimiento de pedidos: número + mail ---- */
+const PASOS=[["Recibido","Presupuesto solicitado|Pedido iniciado"],["En producción","En producción"],["Listo para retirar","Listo para retirar"],["Entregado","Entregado"]];
+function viewPedido(){
+  const qs=new URLSearchParams(location.search);
+  view.innerHTML=`${back("#imprimir","Fotocopias")}<h1>Seguí tu pedido</h1><p class="lead">Poné el número de pedido (te llegó por mail y lo viste al terminar) y el mail con el que lo hiciste.</p>
+  <form class="panel" id="sform2" novalidate><div class="f"><label for="sn">Número de pedido</label><input id="sn" type="text" autocomplete="off" placeholder="F-261215-2" maxlength="20" required style="max-width:220px;text-transform:uppercase"></div>
+  <div class="f"><label for="sm">Mail</label><input id="sm" type="email" autocomplete="email" maxlength="120" required></div>
+  <button class="btn" type="submit">Ver estado</button><div id="smsg" role="status" aria-live="polite"></div></form><div id="sres"></div>
+  <p class="hint">¿Dudas? <a href="${wa("Hola ABM, consulta por mi pedido de fotocopias: ")}" target="_blank" rel="noopener">Escribinos por WhatsApp</a> al ${WA_TXT}.</p>`;
+  const f=$("#sform2");$("#sn").value=qs.get("n")||"";$("#sm").value=qs.get("m")||"";
+  f.onsubmit=async e=>{e.preventDefault();const n=$("#sn").value.trim().toUpperCase(),m=$("#sm").value.trim(),msg=$("#smsg");
+    if(!/^F-\d{6}-\d+$/.test(n))return msg.innerHTML=`<p class="err">Revisá el número: tiene la forma F-261215-2.</p>`;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return msg.innerHTML=`<p class="err">Revisá el mail.</p>`;
+    msg.innerHTML=`<p class="hint">Buscando…</p>`;
+    try{const r=await fetch(CFG.APU_URL+"?action=pedido&n="+encodeURIComponent(n)+"&m="+encodeURIComponent(m));const j=await r.json();
+      if(!j.ok){msg.innerHTML=`<p class="err">No encontramos un pedido con ese número y ese mail.</p>`;$("#sres").innerHTML="";return}
+      msg.innerHTML="";gc("pedido-consultado","Pedido consultado",1);
+      const can=j.estado==="Cancelado",cur=PASOS.findIndex(([,k])=>k.split("|").includes(j.estado));
+      $("#sres").innerHTML=`<div class="panel trk"><div class="trkh"><span class="code">${esc(j.numero)}</span><b>${esc(j.producto)}</b><span class="hint">${esc(j.fecha)} · ${pesos(j.total)} · ${esc(j.pago)}</span></div>
+        ${can?`<div class="note warn">Este pedido figura como cancelado. Si es un error, <a href="${wa("Hola ABM, mi pedido "+j.numero+" figura cancelado")}" target="_blank" rel="noopener">escribinos</a>.</div>`:
+        `<ol class="steps">${PASOS.map(([l],i)=>`<li class="${i<cur?"ok":i===cur?"now":""}"><span class="dot"></span><span>${l}${i===0&&j.estado==="Presupuesto solicitado"?`<small>Esperando el pago en efectivo</small>`:""}${i===cur&&i===2?`<small>${esc(FOTO.retiro)}</small>`:""}</span></li>`).join("")}</ol>`}</div>`;
+    }catch(_){msg.innerHTML=`<p class="err">No pudimos consultar ahora. Probá en un rato o escribinos por WhatsApp.</p>`}};
+  if(qs.get("n")&&qs.get("m"))f.requestSubmit();
+}
+
+/* ---- guía del ingresante (datos de fuentes oficiales; revisar cada año) ---- */
+function viewIngreso(){
+  const it=(t,body,links)=>`<details class="gi"><summary>${t}</summary><div>${body}${links?`<p class="gl">${links.map(([u,l])=>`<a href="${u}" target="_blank" rel="noopener">${l}</a>`).join(" · ")}</p>`:""}</div></details>`;
+  view.innerHTML=`${back("#inicio","Inicio")}<h1>Guía del ingresante</h1><p class="lead">Lo básico para arrancar en FAMAF, con los links oficiales. Si algo cambió, avisanos.</p>
+  <div class="guia">
+  ${it("1. El Curso de Nivelación",`<p>Para inscribirte como estudiante regular en las materias del primer cuatrimestre de primer año tenés que tener aprobado el Curso de Nivelación. En la Apunteca está todo su material y en la Librería ABM podés reservar el apunte impreso.</p><p><a href="#apunteca/FAM-001">Material del Curso de Nivelación</a>${RES?` · <a href="/imprimir/?p=${RES.id}">Reservar el apunte (${pesos(RES.precio)})</a>`:""}</p>`,[["https://boletin.unc.edu.ar/bitstreams/0a89041d-f22a-4f20-a1da-6eaf016595bc/download","Normativa del Curso de Nivelación (2026)"],["mailto:ingreso@famaf.unc.edu.ar","ingreso@famaf.unc.edu.ar"]])}
+  ${it("2. El Guaraní",`<p>Es el sistema de la UNC donde te inscribís a materias y exámenes, ves tus notas y pedís constancias. Entrás con tu usuario de la UNC. Las fechas de inscripción las publica la facultad: mirá la <a href="#agenda">Agenda</a>.</p>`,[["https://autogestion.guarani.unc.edu.ar/","Guaraní Autogestión"]])}
+  ${it("3. Tu plan de estudios y las correlativas",`<p>Cada carrera tiene su plan: qué materias van en cada año y cuáles necesitás tener para cursar otras (correlativas). En cada materia de la Apunteca te mostramos qué necesitás antes y qué te habilita después.</p><p><a href="#planes">Ver los planes de estudio</a></p>`)}
+  ${it("4. Boleto educativo",`<p>El boleto gratuito para el colectivo lo da la Provincia de Córdoba. Se tramita con Ciudadano Digital (CiDi), en el Formulario Único de Postulantes, y la UNC confirma que sos estudiante desde el Guaraní (Trámites). Los pasos pueden cambiar cada año: revisalos antes de empezar.</p>`,[["https://cidi.cba.gov.ar/","Ciudadano Digital"],["https://autogestion.guarani.unc.edu.ar/","Guaraní"]])}
+  ${it("5. Becas",`<p>FAMAF tiene becas propias (consultá en la Secretaría de Asuntos Estudiantiles de la facultad) y la UNC otorga, a través de la Secretaría de Bienestar Universitario, becas para ingresantes, de Fondo Único, de comedor (Nutrirse) y de residencia, entre otras. Cada una tiene su convocatoria y sus fechas.</p>`,[["mailto:becas@famaf.unc.edu.ar","becas@famaf.unc.edu.ar"],["mailto:serviciosocial@estudiantiles.unc.edu.ar","Servicio Social UNC"]])}
+  ${it("6. Comedor Universitario",`<p>Está en Ciudad Universitaria. Con la beca Nutrirse tenés una ración de almuerzo diaria. Para saber cómo acceder, consultá en la Secretaría de Bienestar Universitario (Juan Filloy 289, Ciudad Universitaria).</p>`,[["mailto:serviciosocial@estudiantiles.unc.edu.ar","serviciosocial@estudiantiles.unc.edu.ar"]])}
+  ${it("7. La agrupación, para lo que necesites",`<p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM”, seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a> o escribinos directo: te ayudamos con el Guaraní, las inscripciones o lo que sea.</p><p><a class="btn wa" href="${wa("Hola ABM, soy ingresante y tengo una consulta: ")}" target="_blank" rel="noopener">${ic(P.wa,' width="18" height="18"')} Escribinos por WhatsApp</a></p>`)}
+  </div><p class="hint">Datos revisados en diciembre de 2026 en fuentes oficiales de la FAMAF, la UNC y la Provincia. Ante la duda, siempre vale lo que publica la facultad.</p>`;
+  const d=view.querySelector("details.gi");if(d)d.open=true;
+}
+
 function viewAcerca(){
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Agrupación Bialet Massé</h1>
   <p class="lead">Somos la agrupación estudiantil reformista que armó la Apunteca de FAMAF.</p>
@@ -502,12 +578,13 @@ function viewAcerca(){
   <section><h2>Somos reformistas</h2><p>Venimos de la tradición de la Reforma Universitaria de 1918, que nació en Córdoba. Creemos en la excelencia académica, asumimos la responsabilidad de representar a los estudiantes en el Centro y en los Consejos, y pensamos que la universidad tiene que devolverle a la sociedad lo que aprende: con ciencia, tecnología y extensión.</p></section>
   <section><h2>Qué es la Apunteca</h2><p>Un lugar para que los apuntes de FAMAF no se pierdan en chats y pendrives. Cada materia tiene su carpeta con resúmenes, parciales y finales, prácticos y libros.</p></section>
   <section><h2>Cómo sumar material</h2><p>Entrá a <a href="#subir">Subir un apunte</a>, elegí tu materia y mandá los archivos. Un moderador los revisa antes de publicarlos.</p></section>
-  <section><h2>Si estás en el ingreso</h2><p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>. En el <a href="#apunteca/FAM-001">Curso de Nivelación</a> tenés material para arrancar.</p></section>
+  <section><h2>Si estás en el ingreso</h2><p>Sumate al grupo de WhatsApp “INGRESO FAMAF 2027 ABM” y seguinos en <a href="https://instagram.com/abm_famaf" target="_blank" rel="noopener">@abm_famaf</a>. En el <a href="#apunteca/FAM-001">Curso de Nivelación</a> tenés material para arrancar, y en la <a href="#ingreso">Guía del ingresante</a>, lo básico para moverte en FAMAF.</p></section>
   <section><h2>Material de la comunidad</h2><p>Casi todo el material lo aportan estudiantes. Lo recopilamos y lo ordenamos por materia y tipo; el mérito es de quienes lo hicieron. <small class="hint">Parte viene de <a href="https://github.com/FAMAF-resources" target="_blank" rel="noopener">FAMAF-resources</a> (licencia MIT).</small></p></section>
   <section><h2>Tipografía</h2><p>Los títulos usan <a href="https://pampatype.com/reforma" target="_blank" rel="noopener">Reforma</a>, la tipografía que la UNC encargó a PampaType (diseño de Alejandro Lo Celso) por el centenario de la Reforma Universitaria. Licencia <a href="https://creativecommons.org/licenses/by-nd/4.0/deed.es" target="_blank" rel="noopener">CC BY-ND 4.0</a>.</p></section>
   <section><h2>Sobre los datos</h2><p>Los planes de estudio salen de famaf.unc.edu.ar (relevados en ${fechaLarga(DATA.actualizado)}). Computación y Analista se cursan con el Plan 2002 (el Plan 2023 está aprobado pero todavía no se implementa) y Astronomía tiene dos planes en transición. Si ves algo mal, avisanos.</p></section>
   </div>
-  <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FAMAF" width="737" height="261"></div><h2>Encontranos</h2>
+  <aside><div class="lg"><img src="${LOGOS.famaf}" alt="ABM FAMAF" width="737" height="261"></div>
+  <a class="linea" href="${wa("Hola ABM, les escribo desde la web: ")}" target="_blank" rel="noopener"><span class="lk">La línea de la agrupación</span><span class="ln">0800-ABM</span><span class="ls">${ic(P.wa,' width="16" height="16"')} WhatsApp ${WA_TXT}</span></a><h2>Encontranos</h2>
   <a class="row" href="${SUMATE}"><span><b>Sumate a la agrupación</b><small>Dejanos tus datos y te contamos cómo participar</small></span>${ic(P.next,' class="arr"')}</a>
   <a class="row" href="https://instagram.com/abm_famaf" target="_blank" rel="noopener"><span><b>@abm_famaf</b><small>Instagram</small></span>${ic(P.next,' class="arr"')}</a>
   <a class="row" href="#subir"><span><b>Subir un apunte</b><small>Compartí tu material</small></span>${ic(P.next,' class="arr"')}</a></aside></div>`;
@@ -531,12 +608,12 @@ const evHTML=e=>{const [y,m,d]=e.f.split("-").map(Number),dt=new Date(y,m-1,d);
   return `<div class="ev${e.p===1?" fix":""}"><div class="db"><b>${d}</b><small>${MESES[m-1]}</small></div><div><h3>${esc(e.t)}</h3><div class="meta">${e.p===1?`<span class="tag">Destacado</span>`:""}<span>${e.ff?rango(e):DIAS[dt.getDay()]}${e.h?" · "+esc(e.h)+" h":""}${e.l?" · "+esc(e.l):""}</span></div><div class="acts">${okUrl(e.u)?`<a ${lnk(okUrl(e.u))}>Más info</a>`:""}<a href="${esc(calLink(e))}" target="_blank" rel="noopener">Agregar al calendario</a></div></div></div>`};
 function viewAgenda(){
   let body;
-  if(AGERR||!CFG.APU_URL)body=`<div class="empty"><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
+  if(AGERR||!CFG.APU_URL)body=`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>No pudimos cargar la agenda.</b><p class="lead" style="margin:6px auto">Probá de nuevo en un rato.</p></div>`;
   else if(!AG)body=`<div class="skel" style="height:132px"></div><h2>Próximos eventos</h2><div class="skel"></div><div class="skel" style="margin-top:12px"></div>`;
   else{
     const nov=AG.novedades.length?`<div class="nov">${novHTML(AG.novedades)}</div>`:"";
     const evs=AG.eventos.length?`<div class="evl">${[...AG.eventos.filter(e=>e.p===1),...AG.eventos.filter(e=>e.p!==1)].map(evHTML).join("")}</div>`
-      :`<div class="empty"><b>Todavía no hay eventos cargados.</b><p class="lead" style="margin:6px auto">Cuando haya charlas, inscripciones o fechas importantes las vas a ver acá.</p></div>`;
+      :`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Todavía no hay eventos cargados.</b><p class="lead" style="margin:6px auto">Cuando haya charlas, inscripciones o fechas importantes las vas a ver acá.</p></div>`;
     body=nov+`<h2>Próximos eventos</h2>`+evs;
   }
   view.innerHTML=`${back("#inicio","Inicio")}<h1>Agenda</h1><p class="lead">Charlas, inscripciones y fechas que te pueden servir.</p>${body}`;
@@ -580,7 +657,7 @@ function fillHome(){
 const carNames=m=>{const n=[...new Set(m.uso.map(u=>CAR[u.car].corto))];return n.slice(0,2).join(" · ")+(n.length>2?" +"+(n.length-2):"")};
 function quick(q){
   const toks=norm(q).split(/\s+/).filter(Boolean);if(!toks.length)return[];
-  return DATA.materias.map(m=>{let sc=0;for(const t of toks){if(m.h.startsWith(t)||m.h.includes(" "+t))sc+=3;else if(m.h.includes(t))sc+=2;else if(m.hc.includes(t))sc+=1;else return null}return{m,sc}}).filter(Boolean).sort((x,y)=>y.sc-x.sc||x.m.n.localeCompare(y.m.n,"es")).slice(0,6);
+  return DATA.materias.map(m=>{const sc=qscore(m,q);return sc==null?null:{m,sc}}).filter(Boolean).sort((x,y)=>y.sc-x.sc||x.m.n.localeCompare(y.m.n,"es")).slice(0,6);
 }
 function viewHome(){
   const nv=MAT["FAM-001"],hv=$("#homev");
@@ -600,6 +677,7 @@ function viewHome(){
       ${row("#apunteca","book","Apuntes","Resúmenes, parciales y libros por materia")}
       ${row("#planes","layers","Planes de estudio","Materias de cada carrera, por año y cuatrimestre")}
       ${row("#agenda","cal","Agenda","Charlas, inscripciones y fechas importantes")}
+      ${row("#ingreso","cap","Guía del ingresante","Guaraní, becas, boleto y todo para arrancar")}
       ${row("#imprimir","print","Fotocopias","Cotizá e imprimí tus apuntes")}
       ${row("#acerca","info","Acerca","Qué es la Apunteca y quién la arma")}
     </nav></div>
@@ -625,8 +703,10 @@ function fillFavs(){
   $("#hfavall").onclick=e=>{e.preventDefault();Object.assign(F,{q:"",car:"",plan:"",a:"",cu:"",fav:true});navigate("/apunteca/")};
 }
 addEventListener("click",e=>{const r=$("#hres");if(r&&!e.target.closest("#hform"))r.hidden=true});
-const TABS={inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,sumate:viewSumate,imprimir:viewImprimir,acerca:viewAcerca};
+const TABS={pedido:viewPedido,ingreso:viewIngreso,inicio:viewHome,apunteca:viewApunteca,planes:viewPlanes,agenda:viewAgenda,subir:viewSubir,sumate:viewSumate,imprimir:viewImprimir,acerca:viewAcerca};
+const RM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SITE="https://abmfamaf.github.io";
+const WA_ABM="5493518637287",WA_TXT="351 863-7287",wa=t=>`https://wa.me/${WA_ABM}?text=${encodeURIComponent(t)}`;
 const SUMATE="#sumate";
 const U2P=h=>{h=String(h).replace(/^#\/?/,"").replace(/\/+$/,"");return !h||h==="inicio"?"/":"/"+h+"/"};
 const parsePath=()=>location.pathname.replace(/^\/+|\/+$/g,"").split("/").filter(Boolean).map(decodeURIComponent);
@@ -643,7 +723,7 @@ function setMeta(o){
   }else if(bc)bc.remove();
 }
 const BASE="Apunteca FAMAF · ABM";
-function viewNotFound(){view.innerHTML=`<div class="empty"><b>Esa página no existe.</b><p><a href="#inicio">Volver al inicio</a> o <a href="#apunteca">buscar una materia</a>.</p></div>`}
+function viewNotFound(){view.innerHTML=`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Esa página no existe.</b><p><a href="#inicio">Volver al inicio</a> o <a href="#apunteca">buscar una materia</a>.</p></div>`}
 function metaFor(tab,a,b){
   const home={title:BASE,desc:"Apuntes, parciales y material de estudio de FAMAF-UNC, ordenados por materia. Hecho por la Agrupación Bialet Massé.",path:"/"};
   if(tab==="inicio")return home;
@@ -662,6 +742,8 @@ function metaFor(tab,a,b){
   if(tab==="agenda")return {title:"Agenda de FAMAF: inscripciones, exámenes y charlas · "+BASE,desc:"Fechas que te sirven en FAMAF-UNC: inscripciones, mesas de examen, curso de nivelación y charlas, siempre actualizadas por la Agrupación Bialet Massé.",path:"/agenda/",crumbs:[...crumb,["Agenda","/agenda/"]]};
   if(tab==="acerca")return {title:"Agrupación Bialet Massé (ABM) en FAMAF · Quiénes somos",desc:"Qué es la Apunteca de FAMAF y quién la arma: la Agrupación Bialet Massé (ABM), consejeros y estudiantes de la UNC.",path:"/acerca/",crumbs:[...crumb,["Acerca","/acerca/"]]};
   if(tab==="imprimir")return {title:"Fotocopias de apuntes en FAMAF · "+BASE,desc:"Cotizá e imprimí tus apuntes en la Librería ABM, de la Agrupación Bialet Massé: subís el PDF, elegís cómo lo querés y lo retirás. Apunte del Ingreso 2027 al costo.",path:"/imprimir/",crumbs:[...crumb,["Fotocopias","/imprimir/"]]};
+  if(tab==="pedido")return {title:"Seguí tu pedido de fotocopias · "+BASE,desc:"Consultá en qué está tu pedido de fotocopias de la Librería ABM con el número de pedido y tu mail.",path:"/pedido/",crumbs:[...crumb,["Fotocopias","/imprimir/"],["Seguí tu pedido","/pedido/"]]};
+  if(tab==="ingreso")return {title:"Guía del ingresante de FAMAF · "+BASE,desc:"Lo básico para arrancar en FAMAF-UNC: Curso de Nivelación, Guaraní, correlativas, boleto educativo, becas y comedor, con los links oficiales.",path:"/ingreso/",crumbs:[...crumb,["Guía del ingresante","/ingreso/"]]};
   if(tab==="sumate")return {title:"Sumate a la agrupación · Agrupación Bialet Massé en FAMAF",desc:"Sumate a la Agrupación Bialet Massé (ABM) de FAMAF: dejanos tus datos y contanos en qué te gustaría participar.",path:"/sumate/",crumbs:[...crumb,["Sumate","/sumate/"]]};
   return {title:"Subí un apunte · "+BASE,desc:home.desc,path:"/subir/",noindex:1};
 }
@@ -678,12 +760,17 @@ function route(){
   else if(tab==="subir")viewSubir(a);
   else TABS[tab]();
   setMeta(nf?{title:"Página no encontrada · "+BASE,desc:metaFor("inicio").desc,path:location.pathname,noindex:1}:metaFor(tab,a,b));
-  scrollTo(0,0);
+  const sy=POP?(SCR[location.pathname+location.search]||0):0;POP=false;
+  if(sy)requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,sy)));else scrollTo(0,0);
+  if(window.__routed&&!RM()){const el=home?$("#homev"):view;el.classList.remove("vin");void el.offsetWidth;el.classList.add("vin")}
   if(window.__routed)gc(location.pathname,document.title);window.__routed=true;
   window.__ready=true;
 }
 function gc(path,title,ev){try{if(window.__PRERENDER||!window.goatcounter||!window.goatcounter.count)return;window.goatcounter.count({path:path,title:title||path,event:!!ev})}catch(e){}}
-function navigate(p,replace){history[replace?"replaceState":"pushState"](null,"",p);route()}
+/* al volver atrás se recupera el lugar de la página donde estabas */
+let POP=false;const SCR={};try{history.scrollRestoration="manual"}catch(_){}
+addEventListener("scroll",()=>{SCR[location.pathname+location.search]=scrollY},{passive:true});
+function navigate(p,replace){if(!replace)SCR[location.pathname+location.search]=scrollY;history[replace?"replaceState":"pushState"](null,"",p);route()}
 const isRoute=p=>{const s=p.replace(/^\/+/,"").split("/")[0];return !s||!!TABS[s]};
 function fixLinks(){document.querySelectorAll('a[href^="#"]').forEach(a=>{const h=a.getAttribute("href");if(h.length>1&&h!=="#main")a.setAttribute("href",U2P(h))})}
 new MutationObserver(()=>fixLinks()).observe(document.body,{childList:true,subtree:true});
@@ -694,7 +781,7 @@ addEventListener("click",e=>{
   const u=new URL(a.href,location.href);if(u.origin!==location.origin||!isRoute(u.pathname)||u.hash)return;
   e.preventDefault();navigate(u.pathname+u.search);
 });
-addEventListener("popstate",route);
+addEventListener("popstate",()=>{POP=true;route()});
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
   if(a.classList.contains("kind")){const m=location.pathname.split("/")[2]||"",t=(a.querySelector("b")||{}).textContent||"";gc("carpeta/"+m+"/"+t,"Carpeta "+t+" · "+m,1);return}
   if(a.target==="_blank"){try{const u=new URL(a.href);gc("salida/"+u.hostname,"Salida a "+u.hostname,1)}catch(_){}}});
@@ -710,6 +797,7 @@ addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|SELECT|TEXTAREA/.test(doc
   /* Precarga las imágenes de las otras secciones cuando la página queda libre: al cambiar de sección ya están en caché y no aparecen huecos. */
   const precarga=()=>["/img/caratula-ingreso-2027.webp","/img/logo-abm-famaf.webp","/img/logo-abm-famaf-oficial.png","/img/geo-silla.svg","/img/geo-lissajous.svg","/img/manto-unc.png"].forEach(u=>{const i=new Image();i.decoding="async";i.src=u});
   if("requestIdleCallback" in window)requestIdleCallback(precarga,{timeout:4000});else setTimeout(precarga,2500);
+  if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
   try{const r=await fetch(CFG.FOLDERS_URL);if(r.ok){const j=await r.json();Object.assign(CFG.FOLDERS,j)}}catch(e){}
   if(CFG.APU_URL){try{const r=await fetch(CFG.APU_URL+"?action=carpetas");if(r.ok){Object.assign(CFG.FOLDERS,await r.json());FOLD_OK=true}}catch(e){}}
   const q=parsePath();if(q[0]==="apunteca"&&q[1]&&MAT[q[1]])viewMateria(q[1]);
