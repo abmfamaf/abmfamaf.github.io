@@ -850,6 +850,7 @@ function setMeta(o){
   }else if(bc)bc.remove();
 }
 const BASE="Apunteca FAMAF · ABM";
+const T70=(...c)=>{for(const t of c)if(t.length<=70)return t;const t=c[c.length-1];return t.slice(0,69).replace(/\s+\S*$/,"")+"…"};
 function viewNotFound(){view.innerHTML=`<div class="empty"><svg class="eill" viewBox="0 0 120 80" aria-hidden="true"><path d="M14 66h92" class="l"/><path d="M30 60V22l26-8v40z" class="p"/><path d="M90 60V22l-26-8v40z" class="p"/><path d="M60 16v44" class="l"/><circle cx="96" cy="16" r="5" class="a"/><path d="M38 30h12M38 38h12M70 30h12M70 38h8" class="l"/></svg><b>Esa página no existe.</b><p><a href="#inicio">Volver al inicio</a> o <a href="#apunteca">buscar una materia</a>.</p></div>`}
 function metaFor(tab,a,b){
   const home={title:BASE,desc:"Apuntes, parciales y material de estudio de FAMAF-UNC, ordenados por materia. Hecho por la Agrupación Bialet Massé.",path:"/"};
@@ -857,16 +858,16 @@ function metaFor(tab,a,b){
   const crumb=[["Inicio","/"]];
   if(tab==="apunteca"){
     if(a&&MAT[a]){const m=MAT[a],cs=[...new Set(m.uso.map(u=>CAR[u.car].corto))].slice(0,4).join(", ");
-      return {title:`${m.n} (${m.c}) · Apuntes y parciales de FAMAF`,desc:`Resúmenes, parciales, prácticos y libros de ${m.n} (${m.c}), materia de FAMAF-UNC${cs?" ("+cs+")":""}. Material compartido por estudiantes y ordenado por la Agrupación Bialet Massé.`,path:`/apunteca/${m.c}/`,crumbs:[...crumb,["Apuntes","/apunteca/"],[m.n,`/apunteca/${m.c}/`]]}}
+      return {title:T70(`${m.n} (${m.c}) · Apuntes y parciales de FAMAF`,`${m.n} (${m.c}) · Apuntes de FAMAF`,`${m.n} · Apuntes de FAMAF`,`${m.n} · Apuntes`,m.n),desc:`Resúmenes, parciales, prácticos y libros de ${m.n} (${m.c}), materia de FAMAF-UNC${cs?" ("+cs+")":""}. Material compartido por estudiantes y ordenado por la Agrupación Bialet Massé.`,path:`/apunteca/${m.c}/`,crumbs:[...crumb,["Apuntes","/apunteca/"],[m.n,`/apunteca/${m.c}/`]]}}
     if(a)return {title:"Materia no encontrada · "+BASE,desc:home.desc,path:`/apunteca/${a}/`,noindex:1};
     return {title:"Apuntes y parciales de FAMAF por materia · "+BASE,desc:"Buscador de apuntes, resúmenes, parciales y libros de todas las materias de FAMAF-UNC. Material compartido por estudiantes y ordenado por la Agrupación Bialet Massé.",path:"/apunteca/",crumbs:[...crumb,["Apuntes","/apunteca/"]]};
   }
   if(tab==="planes"){
     if(a&&CAR[a]){const c=CAR[a],p=planOf(c.id,PSEL.plan),path=`/planes/${c.id}/${p.id}/`;
-      return {title:`${c.nombre} · ${p.nombre}: materias por año · FAMAF`,desc:`Plan de estudios de ${c.nombre} (${p.nombre}) en FAMAF-UNC: materias por año y cuatrimestre, cada una con sus apuntes.`,path,crumbs:[...crumb,["Planes de estudio","/planes/"],[c.nombre+" · "+p.nombre,path]]}}
+      return {title:T70(`${c.nombre} · ${p.nombre}: materias por año · FAMAF`,`${c.nombre} · ${p.nombre} · FAMAF`,`${c.corto||c.nombre} · ${p.nombre}: materias por año · FAMAF`,`${c.corto||c.nombre} · ${p.nombre} · FAMAF`),desc:`Plan de estudios de ${c.nombre} (${p.nombre}) en FAMAF-UNC: materias por año y cuatrimestre, cada una con sus apuntes.`,path,crumbs:[...crumb,["Planes de estudio","/planes/"],[c.nombre+" · "+p.nombre,path]]}}
     return {title:"Planes de estudio de FAMAF por carrera · "+BASE,desc:"Las materias de cada carrera de grado de FAMAF-UNC por año y cuatrimestre, con acceso directo a los apuntes de cada una.",path:"/planes/",crumbs:[...crumb,["Planes de estudio","/planes/"]]};
   }
-  if(tab==="agenda")return {title:"Agenda de FAMAF: inscripciones, exámenes y charlas · "+BASE,desc:"Fechas que te sirven en FAMAF-UNC: inscripciones, mesas de examen, curso de nivelación y charlas, siempre actualizadas por la Agrupación Bialet Massé.",path:"/agenda/",crumbs:[...crumb,["Agenda","/agenda/"]]};
+  if(tab==="agenda")return {title:T70("Agenda de FAMAF: inscripciones, exámenes y charlas · "+BASE,"Agenda de FAMAF: inscripciones, exámenes y charlas · ABM"),desc:"Fechas que te sirven en FAMAF-UNC: inscripciones, mesas de examen, curso de nivelación y charlas, siempre actualizadas por la Agrupación Bialet Massé.",path:"/agenda/",crumbs:[...crumb,["Agenda","/agenda/"]]};
   if(tab==="acerca")return {title:"Agrupación Bialet Massé (ABM) en FAMAF · Quiénes somos",desc:"Qué es la Apunteca de FAMAF y quién la arma: la Agrupación Bialet Massé (ABM), consejeros y estudiantes de la UNC.",path:"/acerca/",crumbs:[...crumb,["Acerca","/acerca/"]]};
   if(tab==="imprimir")return {title:"Fotocopias de apuntes en FAMAF · "+BASE,desc:"Cotizá e imprimí tus apuntes en la Librería ABM, de la Agrupación Bialet Massé: subís el PDF, elegís cómo lo querés y lo retirás. Apunte del Ingreso 2027 al costo.",path:"/imprimir/",crumbs:[...crumb,["Fotocopias","/imprimir/"]]};
   if(tab==="pedido")return {title:"Seguí tu pedido de fotocopias · "+BASE,desc:"Consultá en qué está tu pedido de fotocopias de la Librería ABM con el número de pedido y tu mail.",path:"/pedido/",crumbs:[...crumb,["Fotocopias","/imprimir/"],["Seguí tu pedido","/pedido/"]],noindex:1};
